@@ -1,0 +1,35 @@
+export type AssetStatus = 'Available' | 'Assigned' | 'UnderRepair' | 'Retired';
+
+export type AssetCondition = 'New' | 'Good' | 'MinorDamage' | 'Damaged' | 'NotWorking';
+
+export type AssetHistoryEventType =
+  | 'Created'
+  | 'Updated'
+  | 'Assigned'
+  | 'Collected'
+  | 'DamageReported'
+  | 'SentToRepair'
+  | 'Repaired'
+  | 'Retired'
+  | 'StatusChanged';
+
+export type UserRole = 'SuperAdmin' | 'Admin';
+
+export type CategoryFieldType = 'text' | 'number' | 'boolean' | 'date' | 'select';
+
+export const ASSET_STATUSES: readonly AssetStatus[] = [
+  'Available',
+  'Assigned',
+  'UnderRepair',
+  'Retired',
+];
+
+export const ASSET_CONDITIONS: readonly AssetCondition[] = [
+  'New',
+  'Good',
+  'MinorDamage',
+  'Damaged',
+  'NotWorking',
+];
+
+export const REPAIRED_CONDITIONS: readonly AssetCondition[] = ['New', 'Good'];

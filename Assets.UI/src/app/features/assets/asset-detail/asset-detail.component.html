@@ -1,0 +1,407 @@
+<app-page-header
+  [title]="asset() ? asset()!.assetTag + ' · ' + asset()!.name : 'Asset details'"
+  [subtitle]="asset() ? asset()!.brand + ' ' + asset()!.model + ' · ' + asset()!.categoryName : null"
+  backTo="/assets"
+  backLabel="Back to assets"
+>
+  @if (asset(); as item) {
+    @if (item.status === 'Available') {
+      <button
+        type="button"
+        (click)="assignModalOpen.set(true)"
+        class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+      >
+        <lucide-icon [img]="UserPlus" class="h-4 w-4" />
+        Assign
+      </button>
+      <button
+        type="button"
+        (click)="repairModalOpen.set(true)"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+      >
+        <lucide-icon [img]="Wrench" class="h-4 w-4" />
+        Send to repair
+      </button>
+    } @else if (item.status === 'Assigned') {
+      <button
+        type="button"
+        (click)="collectModalOpen.set(true)"
+        class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+      >
+        <lucide-icon [img]="ArrowLeftRight" class="h-4 w-4" />
+        Collect
+      </button>
+    } @else if (item.status === 'UnderRepair') {
+      <button
+        type="button"
+        (click)="markRepairedModalOpen.set(true)"
+        class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+      >
+        <lucide-icon [img]="CheckCircle2" class="h-4 w-4" />
+        Mark repaired
+      </button>
+    }
+
+    @if (item.status !== 'Retired') {
+      <a
+        [routerLink]="['/assets', item.id, 'edit']"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+      >
+        <lucide-icon [img]="Pencil" class="h-4 w-4" />
+        Edit
+      </a>
+    }
+
+    @if (item.status === 'Available' || item.status === 'UnderRepair') {
+      <button
+        type="button"
+        (click)="retireModalOpen.set(true)"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+      >
+        <lucide-icon [img]="Archive" class="h-4 w-4" />
+        Retire
+      </button>
+    }
+
+    @if (item.status === 'Available') {
+      <button
+        type="button"
+        (click)="deleteConfirmOpen.set(true)"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+      >
+        <lucide-icon [img]="Trash2" class="h-4 w-4" />
+        Delete
+      </button>
+    }
+  }
+</app-page-header>
+
+@if (loading()) {
+  <app-skeleton variant="detail" />
+} @else if (errorMessage()) {
+  <div class="rounded-xl border border-red-200 bg-white p-8 text-center shadow-xs">
+    <p class="text-sm font-medium text-red-600">{{ errorMessage() }}</p>
+    <a routerLink="/assets" class="mt-4 inline-block text-sm font-medium text-indigo-600 hover:underline">
+      Return to assets
+    </a>
+  </div>
+} @else if (asset(); as item) {
+  <div class="space-y-6">
+    <!-- Hero summary card -->
+    <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+      <div class="flex flex-col gap-6 sm:flex-row">
+        @if (imageUrl(item.imagePath); as imgSrc) {
+          <img
+            [src]="imgSrc"
+            [alt]="item.name"
+            class="h-44 w-44 shrink-0 rounded-xl border border-slate-200 bg-slate-50 object-cover"
+          />
+        } @else {
+          <div class="flex h-44 w-44 shrink-0 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-400">
+            <lucide-icon [img]="Package" class="h-10 w-10" />
+            <span class="mt-2 text-xs">No image</span>
+          </div>
+        }
+
+        <div class="flex-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-800">
+              {{ item.assetTag }}
+            </span>
+            <app-status-badge [status]="item.status" />
+            <app-condition-badge [condition]="item.currentCondition" />
+          </div>
+
+          <h2 class="mt-3 text-lg font-semibold text-slate-900">{{ item.name }}</h2>
+          <p class="text-sm text-slate-500">{{ item.brand }} · {{ item.model }}</p>
+
+          <dl class="mt-5 grid grid-cols-1 gap-x-8 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <dt class="text-xs text-slate-500">Serial number</dt>
+              <dd class="mt-0.5 font-mono text-xs font-medium text-slate-900">{{ item.serialNumber || '—' }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-slate-500">Category</dt>
+              <dd class="mt-0.5 font-medium text-slate-900">{{ item.categoryName }} ({{ item.categoryCode }})</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-slate-500">Cost</dt>
+              <dd class="mt-0.5 font-semibold text-slate-900 tabular-nums">{{ item.cost | money }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-slate-500">Location</dt>
+              <dd class="mt-0.5 font-medium text-slate-900">{{ item.location }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-slate-500">Purchase date</dt>
+              <dd class="mt-0.5 font-medium text-slate-900">{{ item.purchaseDate | localDate }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-slate-500">Warranty</dt>
+              <dd class="mt-0.5 flex flex-wrap items-center gap-1.5 font-medium text-slate-900">
+                <span>{{ item.warrantyExpiryDate ? (item.warrantyExpiryDate | localDate) : '—' }}</span>
+                @if (warrantyStatus(); as ws) {
+                  <span class="rounded-full px-2 py-0.5 text-[11px] font-medium" [class]="ws.classes">
+                    {{ ws.label }}
+                  </span>
+                }
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs text-slate-500">Created</dt>
+              <dd class="mt-0.5 text-slate-700">{{ item.createdOn | localDateTime }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-slate-500">Last modified</dt>
+              <dd class="mt-0.5 text-slate-700">{{ item.modifiedOn ? (item.modifiedOn | localDateTime) : '—' }}</dd>
+            </div>
+          </dl>
+
+          @if (item.notes) {
+            <div class="mt-4 rounded-lg bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700">
+              <span class="text-xs font-medium text-slate-500">Notes:</span>
+              <p class="mt-0.5">{{ item.notes }}</p>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Specs + Current Holder -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <!-- Specifications -->
+      <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+        <h3 class="text-sm font-semibold text-slate-900">Specifications</h3>
+        @if (specEntries().length === 0) {
+          <p class="mt-3 text-sm text-slate-500">No specifications recorded for this asset.</p>
+        } @else {
+          <dl class="mt-4 divide-y divide-slate-100 text-sm">
+            @for (entry of specEntries(); track entry.key) {
+              <div class="flex items-center justify-between gap-4 py-2.5">
+                <dt class="text-slate-500">{{ entry.label }}</dt>
+                <dd class="font-medium text-slate-900 text-right">{{ entry.value }}</dd>
+              </div>
+            }
+          </dl>
+        }
+      </section>
+
+      <!-- Current holder -->
+      <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+        <h3 class="text-sm font-semibold text-slate-900">Current holder</h3>
+        @if (item.currentAssignment; as ca) {
+          <div class="mt-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <a
+                  [routerLink]="['/employees', ca.employeeId]"
+                  class="text-base font-semibold text-indigo-600 hover:underline"
+                >
+                  {{ ca.employeeName }}
+                </a>
+                <p class="text-xs text-slate-500">
+                  {{ ca.employeeCode }} · {{ ca.employeeDepartment }}
+                </p>
+              </div>
+              <app-condition-badge [condition]="ca.conditionAtIssue" />
+            </div>
+
+            <dl class="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 text-sm sm:grid-cols-2">
+              <div>
+                <dt class="text-xs text-slate-500">Assigned on</dt>
+                <dd class="mt-0.5 font-medium text-slate-900">{{ ca.assignedOn | localDateTime }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs text-slate-500">Assigned by</dt>
+                <dd class="mt-0.5 font-medium text-slate-900">{{ ca.assignedByName }}</dd>
+              </div>
+            </dl>
+
+            @if (ca.issueRemarks) {
+              <div class="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                <span class="font-medium text-slate-700">Remarks:</span> {{ ca.issueRemarks }}
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="mt-3 text-sm text-slate-500">Not assigned</p>
+        }
+      </section>
+    </div>
+
+    <!-- Timeline & Assignments tabs -->
+    <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+      <div class="flex items-center gap-1 border-b border-slate-200 px-6">
+        <button
+          type="button"
+          (click)="activeTab.set('timeline')"
+          class="border-b-2 px-4 py-3 text-sm font-medium transition-colors focus:outline-none"
+          [class]="
+            activeTab() === 'timeline'
+              ? 'border-indigo-600 text-indigo-600'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          "
+        >
+          Timeline
+        </button>
+        <button
+          type="button"
+          (click)="activeTab.set('assignments')"
+          class="border-b-2 px-4 py-3 text-sm font-medium transition-colors focus:outline-none"
+          [class]="
+            activeTab() === 'assignments'
+              ? 'border-indigo-600 text-indigo-600'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          "
+        >
+          Assignments
+        </button>
+      </div>
+
+      <div class="p-6">
+        @if (activeTab() === 'timeline') {
+          @if (historyLoading()) {
+            <app-skeleton variant="text" [rows]="4" />
+          } @else if (history().length === 0) {
+            <p class="text-sm text-slate-500">No history events recorded yet.</p>
+          } @else {
+            <app-timeline [items]="history()" />
+          }
+        } @else {
+          @if (assignmentsLoading()) {
+            <app-skeleton variant="table" [rows]="4" [columns]="6" />
+          } @else if (assignments(); as pagedAssign) {
+            @if (pagedAssign.items.length === 0) {
+              <p class="text-sm text-slate-500">This asset has not been assigned yet.</p>
+            } @else {
+              <div class="-mx-6 -my-6 overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200 text-sm">
+                  <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                      <th class="px-5 py-3 text-left">Employee</th>
+                      <th class="px-4 py-3 text-left">Assigned</th>
+                      <th class="px-4 py-3 text-left">Issue cond.</th>
+                      <th class="px-4 py-3 text-left">Returned</th>
+                      <th class="px-4 py-3 text-left">Return cond.</th>
+                      <th class="px-5 py-3 text-left">Damage</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    @for (a of pagedAssign.items; track a.id) {
+                      <tr class="hover:bg-slate-50">
+                        <td class="px-5 py-3.5">
+                          <a
+                            [routerLink]="['/employees', a.employeeId]"
+                            class="font-medium text-indigo-600 hover:underline"
+                          >
+                            {{ a.employeeName }}
+                          </a>
+                          <div class="text-xs text-slate-500">{{ a.employeeCode }} · {{ a.employeeDepartment }}</div>
+                        </td>
+                        <td class="px-4 py-3.5 whitespace-nowrap">
+                          <div class="text-slate-900">{{ a.assignedOn | localDateTime }}</div>
+                          <div class="text-xs text-slate-500">By {{ a.assignedByName }}</div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                          <app-condition-badge [condition]="a.conditionAtIssue" />
+                        </td>
+                        <td class="px-4 py-3.5 whitespace-nowrap">
+                          @if (a.returnedOn) {
+                            <div class="text-slate-900">{{ a.returnedOn | localDateTime }}</div>
+                            @if (a.collectedByName) {
+                              <div class="text-xs text-slate-500">By {{ a.collectedByName }}</div>
+                            }
+                          } @else {
+                            <span class="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+                              Active
+                            </span>
+                          }
+                        </td>
+                        <td class="px-4 py-3.5">
+                          @if (a.conditionAtReturn) {
+                            <app-condition-badge [condition]="a.conditionAtReturn" />
+                          } @else {
+                            <span class="text-slate-400">—</span>
+                          }
+                        </td>
+                        <td class="px-5 py-3.5">
+                          @if (a.hasDamage) {
+                            <span class="inline-flex rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700">
+                              Yes
+                            </span>
+                            @if (a.damageNotes) {
+                              <p class="mt-1 max-w-xs text-xs text-slate-600">{{ a.damageNotes }}</p>
+                            }
+                          } @else {
+                            <span class="text-xs text-slate-400">No</span>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <app-pagination
+                  [page]="pagedAssign.page"
+                  [pageSize]="pagedAssign.pageSize"
+                  [totalCount]="pagedAssign.totalCount"
+                  [totalPages]="pagedAssign.totalPages"
+                  [hasPreviousPage]="pagedAssign.hasPreviousPage"
+                  [hasNextPage]="pagedAssign.hasNextPage"
+                  (pageChange)="onAssignmentsPageChange($event)"
+                  (pageSizeChange)="onAssignmentsPageSizeChange($event)"
+                />
+              </div>
+            }
+          }
+        }
+      </div>
+    </section>
+  </div>
+}
+
+<app-confirm-dialog
+  [isOpen]="deleteConfirmOpen()"
+  title="Delete asset"
+  [message]="'Soft-delete ' + (asset()?.assetTag ?? '') + ' (' + (asset()?.name ?? '') + ')? This hides the asset from active lists.'"
+  confirmLabel="Delete"
+  [loading]="deleting()"
+  (cancel)="deleteConfirmOpen.set(false)"
+  (confirm)="onConfirmDelete()"
+/>
+
+@if (asset(); as item) {
+  <app-assign-asset-modal
+    [isOpen]="assignModalOpen()"
+    [asset]="item"
+    (closed)="assignModalOpen.set(false)"
+    (assigned)="onDialogCompleted('assign')"
+  />
+
+  <app-collect-asset-modal
+    [isOpen]="collectModalOpen()"
+    [asset]="item"
+    (closed)="collectModalOpen.set(false)"
+    (collected)="onDialogCompleted('collect')"
+  />
+
+  <app-send-to-repair-modal
+    [isOpen]="repairModalOpen()"
+    [asset]="item"
+    (closed)="repairModalOpen.set(false)"
+    (completed)="onDialogCompleted('repair')"
+  />
+
+  <app-mark-repaired-modal
+    [isOpen]="markRepairedModalOpen()"
+    [asset]="item"
+    (closed)="markRepairedModalOpen.set(false)"
+    (completed)="onDialogCompleted('repaired')"
+  />
+
+  <app-retire-asset-modal
+    [isOpen]="retireModalOpen()"
+    [asset]="item"
+    (closed)="retireModalOpen.set(false)"
+    (completed)="onDialogCompleted('retire')"
+  />
+}

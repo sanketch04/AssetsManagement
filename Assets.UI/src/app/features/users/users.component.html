@@ -1,0 +1,168 @@
+<app-page-header title="Users" subtitle="Manage administrator accounts and access permissions">
+  <button
+    type="button"
+    (click)="createModalOpen.set(true)"
+    class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+  >
+    <lucide-icon [img]="Plus" class="h-4 w-4" />
+    New user
+  </button>
+</app-page-header>
+
+<!-- Search -->
+<div class="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+  <div class="relative max-w-sm">
+    <lucide-icon [img]="Search" class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+    <input
+      type="search"
+      [value]="searchText()"
+      (input)="onSearchInput($event)"
+      placeholder="Search by name or email..."
+      aria-label="Search users"
+      class="w-full rounded-lg border border-slate-300 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+    />
+  </div>
+</div>
+
+@if (loading()) {
+  <app-skeleton variant="table" [rows]="5" [columns]="6" />
+} @else if (paged(); as result) {
+  @if (result.items.length === 0) {
+    <app-empty-state
+      icon="users"
+      title="No users found"
+      description="Create an Admin user or clear your search filter."
+    >
+      <button
+        type="button"
+        (click)="createModalOpen.set(true)"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+      >
+        New user
+      </button>
+    </app-empty-state>
+  } @else {
+    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="sticky top-0 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+              <th class="px-5 py-3 text-left">Name</th>
+              <th class="px-4 py-3 text-left">Email</th>
+              <th class="px-4 py-3 text-left">Role</th>
+              <th class="px-4 py-3 text-left">Status</th>
+              <th class="px-4 py-3 text-left">Last login</th>
+              <th class="px-5 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (user of result.items; track user.id) {
+              <tr class="hover:bg-slate-50">
+                <td class="px-5 py-3.5 font-medium text-slate-900">{{ user.fullName }}</td>
+                <td class="px-4 py-3.5 text-slate-600">{{ user.email }}</td>
+                <td class="px-4 py-3.5">
+                  <span
+                    class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset"
+                    [class]="
+                      user.role === 'SuperAdmin'
+                        ? 'bg-indigo-50 text-indigo-700 ring-indigo-600/20'
+                        : 'bg-slate-100 text-slate-700 ring-slate-500/20'
+                    "
+                  >
+                    {{ user.role }}
+                  </span>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span
+                    class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset"
+                    [class]="
+                      user.isActive
+                        ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'
+                        : 'bg-slate-100 text-slate-600 ring-slate-500/20'
+                    "
+                  >
+                    {{ user.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="px-4 py-3.5 text-slate-600 whitespace-nowrap">
+                  {{ user.lastLoginOn ? (user.lastLoginOn | localDateTime) : 'Never' }}
+                </td>
+                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      (click)="editingUser.set(user)"
+                      class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      <lucide-icon [img]="Pencil" class="h-3.5 w-3.5" />
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      (click)="resetTarget.set(user)"
+                      class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      <lucide-icon [img]="KeyRound" class="h-3.5 w-3.5" />
+                      Reset password
+                    </button>
+                    @if (user.isActive) {
+                      <button
+                        type="button"
+                        (click)="deactivateTarget.set(user)"
+                        class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+                      >
+                        <lucide-icon [img]="Ban" class="h-3.5 w-3.5" />
+                        Deactivate
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination
+        [page]="result.page"
+        [pageSize]="result.pageSize"
+        [totalCount]="result.totalCount"
+        [totalPages]="result.totalPages"
+        [hasPreviousPage]="result.hasPreviousPage"
+        [hasNextPage]="result.hasNextPage"
+        (pageChange)="onPageChange($event)"
+        (pageSizeChange)="onPageSizeChange($event)"
+      />
+    </div>
+  }
+}
+
+<app-user-create-modal
+  [isOpen]="createModalOpen()"
+  (closed)="createModalOpen.set(false)"
+  (saved)="onCreateSaved()"
+/>
+
+<app-user-edit-modal
+  [isOpen]="editingUser() !== null"
+  [user]="editingUser()"
+  (closed)="editingUser.set(null)"
+  (saved)="onEditSaved()"
+/>
+
+<app-user-reset-password-modal
+  [isOpen]="resetTarget() !== null"
+  [user]="resetTarget()"
+  (closed)="resetTarget.set(null)"
+  (completed)="resetTarget.set(null)"
+/>
+
+<app-confirm-dialog
+  [isOpen]="deactivateTarget() !== null"
+  title="Deactivate user"
+  [message]="'Deactivate ' + (deactivateTarget()?.fullName ?? '') + ' (' + (deactivateTarget()?.email ?? '') + ')? They will no longer be able to sign in.'"
+  confirmLabel="Deactivate"
+  [loading]="deactivating()"
+  (cancel)="deactivateTarget.set(null)"
+  (confirm)="onConfirmDeactivate()"
+/>

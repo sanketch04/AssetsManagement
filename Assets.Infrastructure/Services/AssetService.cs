@@ -54,8 +54,7 @@ public sealed class AssetService : IAssetService
 
     #region Public Methods
 
-    public Task<PagedResult<AssetListDto>> GetPagedAsync(
-        AssetFilterRequest filter,
+    public Task<PagedResult<AssetListDto>> GetPagedAsync(AssetFilterRequest filter,
         CancellationToken cancellationToken = default)
     {
         return _unitOfWork.Assets.GetPagedAsync(filter, cancellationToken);

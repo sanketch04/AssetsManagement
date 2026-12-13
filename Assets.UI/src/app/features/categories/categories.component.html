@@ -1,0 +1,156 @@
+<app-page-header title="Categories" subtitle="Organize asset types and custom specification templates">
+  <button
+    type="button"
+    (click)="openCreate()"
+    class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+  >
+    <lucide-icon [img]="Plus" class="h-4 w-4" />
+    New category
+  </button>
+</app-page-header>
+
+<!-- Filters -->
+<div class="mb-4 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+  <div class="relative flex-1 max-w-sm">
+    <lucide-icon [img]="Search" class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+    <input
+      type="search"
+      [value]="searchText()"
+      (input)="onSearchInput($event)"
+      placeholder="Search by name or code..."
+      aria-label="Search categories"
+      class="w-full rounded-lg border border-slate-300 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+    />
+  </div>
+
+  <div class="flex items-center gap-2">
+    <select
+      [value]="activeFilter()"
+      (change)="onActiveFilterChange($event)"
+      aria-label="Filter by status"
+      class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+    >
+      <option value="all">All statuses</option>
+      <option value="true">Active only</option>
+      <option value="false">Inactive only</option>
+    </select>
+  </div>
+</div>
+
+@if (loading()) {
+  <app-skeleton variant="table" [rows]="6" [columns]="6" />
+} @else if (paged(); as result) {
+  @if (result.items.length === 0) {
+    <app-empty-state
+      icon="folder"
+      title="No categories found"
+      description="Create an asset category to start tracking inventory and specification fields."
+    >
+      <button
+        type="button"
+        (click)="openCreate()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+      >
+        New category
+      </button>
+    </app-empty-state>
+  } @else {
+    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="sticky top-0 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+              <th class="px-5 py-3 text-left">Name</th>
+              <th class="px-4 py-3 text-left">Code</th>
+              <th class="px-4 py-3 text-left">Serial required</th>
+              <th class="px-4 py-3 text-right">Template fields</th>
+              <th class="px-4 py-3 text-left">Status</th>
+              <th class="px-5 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (cat of result.items; track cat.id) {
+              <tr class="hover:bg-slate-50">
+                <td class="px-5 py-3.5">
+                  <div class="font-medium text-slate-900">{{ cat.name }}</div>
+                  @if (cat.description) {
+                    <div class="max-w-xs truncate text-xs text-slate-500">{{ cat.description }}</div>
+                  }
+                </td>
+                <td class="px-4 py-3.5 font-mono text-xs font-medium text-slate-700">{{ cat.code }}</td>
+                <td class="px-4 py-3.5 text-slate-600">
+                  {{ cat.requiresSerialNumber ? 'Yes' : 'No' }}
+                </td>
+                <td class="px-4 py-3.5 text-right text-slate-700 tabular-nums">
+                  {{ cat.fields.length }}
+                </td>
+                <td class="px-4 py-3.5">
+                  <span
+                    class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset"
+                    [class]="
+                      cat.isActive
+                        ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'
+                        : 'bg-slate-100 text-slate-600 ring-slate-500/20'
+                    "
+                  >
+                    {{ cat.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      (click)="openEdit(cat)"
+                      class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      <lucide-icon [img]="Pencil" class="h-3.5 w-3.5" />
+                      Edit
+                    </button>
+                    @if (cat.isActive) {
+                      <button
+                        type="button"
+                        (click)="confirmDeactivate(cat)"
+                        class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+                      >
+                        <lucide-icon [img]="Ban" class="h-3.5 w-3.5" />
+                        Deactivate
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination
+        [page]="result.page"
+        [pageSize]="result.pageSize"
+        [totalCount]="result.totalCount"
+        [totalPages]="result.totalPages"
+        [hasPreviousPage]="result.hasPreviousPage"
+        [hasNextPage]="result.hasNextPage"
+        (pageChange)="onPageChange($event)"
+        (pageSizeChange)="onPageSizeChange($event)"
+      />
+    </div>
+  }
+}
+
+<app-category-form-modal
+  [isOpen]="modalOpen()"
+  [category]="editingCategory()"
+  (closed)="modalOpen.set(false)"
+  (saved)="onModalSaved()"
+/>
+
+<app-confirm-dialog
+  [isOpen]="deactivateTarget() !== null"
+  title="Deactivate category"
+  [message]="'Deactivate ' + (deactivateTarget()?.name ?? '') + '? Inactive categories are hidden from new asset creation.'"
+  confirmLabel="Deactivate"
+  [loading]="deactivating()"
+  (cancel)="deactivateTarget.set(null)"
+  (confirm)="onConfirmDeactivate()"
+/>
