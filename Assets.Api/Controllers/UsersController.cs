@@ -7,9 +7,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Assets.Api.Controllers;
 
-/// <summary>
-/// Manages system user accounts (SuperAdmin-only).
-/// </summary>
 [ApiController]
 [Route("api/users")]
 [Authorize(Roles = RoleNames.SuperAdmin)]
@@ -23,9 +20,6 @@ public sealed class UsersController : ControllerBase
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="UsersController"/>.
-    /// </summary>
     public UsersController(IUserService userService)
     {
         _userService = userService;
@@ -35,9 +29,7 @@ public sealed class UsersController : ControllerBase
 
     #region GET Endpoints
 
-    /// <summary>
-    /// Returns a paginated list of system administrator users.
-    /// </summary>
+    /// <summary>Returns a paginated list of system administrator users.</summary>
     [HttpGet]
     public async Task<ActionResult<ApiResponse<PagedResult<UserDto>>>> GetAllAsync(
         [FromQuery] PagedRequest request,
@@ -47,9 +39,7 @@ public sealed class UsersController : ControllerBase
         return Ok(ApiResponse<PagedResult<UserDto>>.Ok(result));
     }
 
-    /// <summary>
-    /// Retrieves a system user by ID.
-    /// </summary>
+    /// <summary>Retrieves a system user by ID.</summary>
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ApiResponse<UserDto>>> GetByIdAsync(int id, CancellationToken cancellationToken)
     {
@@ -61,9 +51,7 @@ public sealed class UsersController : ControllerBase
 
     #region POST Endpoints
 
-    /// <summary>
-    /// Creates a new Admin user account.
-    /// </summary>
+    /// <summary>Creates a new Admin user account.</summary>
     [HttpPost]
     public async Task<ActionResult<ApiResponse<UserDto>>> CreateAsync(
         [FromBody] CreateUserDto request,
@@ -73,9 +61,7 @@ public sealed class UsersController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, ApiResponse<UserDto>.Ok(result, AppMessages.UserCreated));
     }
 
-    /// <summary>
-    /// Resets a system user's password.
-    /// </summary>
+    /// <summary>Resets a system user's password.</summary>
     [HttpPost("{id:int}/reset-password")]
     public async Task<ActionResult<ApiResponse<object?>>> ResetPasswordAsync(
         int id,
@@ -90,9 +76,7 @@ public sealed class UsersController : ControllerBase
 
     #region PUT Endpoints
 
-    /// <summary>
-    /// Updates an existing system user's name, role, or active status.
-    /// </summary>
+    /// <summary>Updates an existing system user's name, role, or active status.</summary>
     [HttpPut("{id:int}")]
     public async Task<ActionResult<ApiResponse<UserDto>>> UpdateAsync(
         int id,
@@ -107,9 +91,7 @@ public sealed class UsersController : ControllerBase
 
     #region DELETE Endpoints
 
-    /// <summary>
-    /// Deactivates a system user account.
-    /// </summary>
+    /// <summary>Deactivates a system user account.</summary>
     [HttpDelete("{id:int}")]
     public async Task<ActionResult<ApiResponse<object?>>> DeactivateAsync(int id, CancellationToken cancellationToken)
     {

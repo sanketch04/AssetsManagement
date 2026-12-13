@@ -1,4 +1,3 @@
-using Assets.Common.Constants;
 using Assets.Common.Responses;
 using Assets.Domain.Entities;
 using Assets.Domain.Interfaces.Repositories;
@@ -7,16 +6,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Assets.Infrastructure.Repositories;
 
-/// <summary>
-/// EF Core repository for <see cref="Category"/> entities.
-/// </summary>
 public sealed class CategoryRepository : GenericRepository<Category>, ICategoryRepository
 {
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="CategoryRepository"/>.
-    /// </summary>
     public CategoryRepository(AssetsDbContext dbContext) : base(dbContext)
     {
     }
@@ -25,7 +18,6 @@ public sealed class CategoryRepository : GenericRepository<Category>, ICategoryR
 
     #region Public Methods
 
-    /// <inheritdoc />
     public async Task<PagedResult<Category>> GetPagedAsync(
         PagedRequest request,
         bool? isActive,
@@ -55,7 +47,6 @@ public sealed class CategoryRepository : GenericRepository<Category>, ICategoryR
         return new PagedResult<Category>(items, totalCount, request.Page, request.PageSize);
     }
 
-    /// <inheritdoc />
     public Task<bool> NameExistsAsync(string name, int? excludeId = null, CancellationToken cancellationToken = default)
     {
         var normalized = name.Trim().ToLowerInvariant();
@@ -64,7 +55,6 @@ public sealed class CategoryRepository : GenericRepository<Category>, ICategoryR
             cancellationToken);
     }
 
-    /// <inheritdoc />
     public Task<bool> CodeExistsAsync(string code, int? excludeId = null, CancellationToken cancellationToken = default)
     {
         var normalized = code.Trim().ToUpperInvariant();
@@ -79,13 +69,12 @@ public sealed class CategoryRepository : GenericRepository<Category>, ICategoryR
 
     private static IQueryable<Category> ApplySorting(IQueryable<Category> query, string? sortBy, string sortDirection)
     {
-        var isAsc = string.Equals(sortDirection, PaginationDefaults.Ascending, StringComparison.OrdinalIgnoreCase);
+        var isAsc = string.Equals(sortDirection, "asc", StringComparison.OrdinalIgnoreCase);
 
         return sortBy?.Trim().ToLowerInvariant() switch
         {
-            SortFields.Code => isAsc ? query.OrderBy(c => c.Code) : query.OrderByDescending(c => c.Code),
-            SortFields.CreatedOn => isAsc ? query.OrderBy(c => c.CreatedOn) : query.OrderByDescending(c => c.CreatedOn),
-            SortFields.Name => isAsc ? query.OrderBy(c => c.Name) : query.OrderByDescending(c => c.Name),
+            "code" => isAsc ? query.OrderBy(c => c.Code) : query.OrderByDescending(c => c.Code),
+            "createdon" => isAsc ? query.OrderBy(c => c.CreatedOn) : query.OrderByDescending(c => c.CreatedOn),
             _ => isAsc ? query.OrderBy(c => c.Name) : query.OrderByDescending(c => c.Name)
         };
     }

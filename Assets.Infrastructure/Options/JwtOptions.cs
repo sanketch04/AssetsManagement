@@ -2,9 +2,6 @@ using Assets.Common.Constants;
 
 namespace Assets.Infrastructure.Options;
 
-/// <summary>
-/// Strongly typed JWT signing and validation settings bound from configuration.
-/// </summary>
 public sealed class JwtOptions
 {
     #region Fields

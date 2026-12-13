@@ -1,11 +1,7 @@
-using Assets.Common.Constants;
 using Assets.Domain.Enums;
 
 namespace Assets.Domain.Entities;
 
-/// <summary>
-/// Represents an individual company or IT asset tracked through its lifecycle.
-/// </summary>
 public class Asset : BaseEntity
 {
     #region Properties
@@ -36,9 +32,11 @@ public class Asset : BaseEntity
 
     public AssetCondition CurrentCondition { get; set; } = AssetCondition.New;
 
-    public string SpecsJson { get; set; } = JsonDefaults.EmptyObject;
+    public string SpecsJson { get; set; } = "{}";
 
     public string? Notes { get; set; }
+
+    public string? ImagePath { get; set; }
 
     public byte[] RowVersion { get; set; } = [];
 

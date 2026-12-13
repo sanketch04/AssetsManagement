@@ -6,9 +6,6 @@ using FluentValidation;
 
 namespace Assets.Api.Middleware;
 
-/// <summary>
-/// Translates domain, validation, authorization, and unexpected exceptions into consistent JSON <see cref="ApiResponse{T}"/> payloads.
-/// </summary>
 public sealed class GlobalExceptionMiddleware
 {
     #region Fields
@@ -25,9 +22,6 @@ public sealed class GlobalExceptionMiddleware
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="GlobalExceptionMiddleware"/>.
-    /// </summary>
     public GlobalExceptionMiddleware(RequestDelegate next, ILogger<GlobalExceptionMiddleware> logger)
     {
         _next = next;
@@ -38,9 +32,6 @@ public sealed class GlobalExceptionMiddleware
 
     #region Public Methods
 
-    /// <summary>
-    /// Processes an HTTP request and catches unhandled exceptions.
-    /// </summary>
     public async Task InvokeAsync(HttpContext context)
     {
         try
@@ -100,11 +91,8 @@ public sealed class GlobalExceptionMiddleware
         }
         else
         {
-            _logger.LogWarning(
-                "Request failed with {StatusCode}: {Message}. TraceId: {TraceId}",
-                statusCode,
-                exception.Message,
-                traceId);
+            _logger.LogWarning("Request failed with {StatusCode}: {Message}. TraceId: {TraceId}",
+                statusCode, exception.Message, traceId);
         }
 
         context.Response.StatusCode = statusCode;

@@ -1,4 +1,3 @@
-using Assets.Common.Constants;
 using Assets.Common.Responses;
 using Assets.Domain.Dtos.Employees;
 using Assets.Domain.Entities;
@@ -8,16 +7,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Assets.Infrastructure.Repositories;
 
-/// <summary>
-/// EF Core repository for <see cref="Employee"/> entities.
-/// </summary>
 public sealed class EmployeeRepository : GenericRepository<Employee>, IEmployeeRepository
 {
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="EmployeeRepository"/>.
-    /// </summary>
     public EmployeeRepository(AssetsDbContext dbContext) : base(dbContext)
     {
     }
@@ -26,7 +19,6 @@ public sealed class EmployeeRepository : GenericRepository<Employee>, IEmployeeR
 
     #region Public Methods
 
-    /// <inheritdoc />
     public async Task<PagedResult<EmployeeDto>> GetPagedAsync(
         PagedRequest request,
         string? department,
@@ -80,7 +72,6 @@ public sealed class EmployeeRepository : GenericRepository<Employee>, IEmployeeR
         return new PagedResult<EmployeeDto>(items, totalCount, request.Page, request.PageSize);
     }
 
-    /// <inheritdoc />
     public async Task<IReadOnlyList<EmployeeLookupDto>> SearchActiveAsync(
         string queryText,
         int limit,
@@ -112,7 +103,6 @@ public sealed class EmployeeRepository : GenericRepository<Employee>, IEmployeeR
             .ToListAsync(cancellationToken);
     }
 
-    /// <inheritdoc />
     public Task<bool> EmployeeCodeExistsAsync(
         string employeeCode,
         int? excludeId = null,
@@ -124,7 +114,6 @@ public sealed class EmployeeRepository : GenericRepository<Employee>, IEmployeeR
             cancellationToken);
     }
 
-    /// <inheritdoc />
     public Task<bool> EmailExistsAsync(string email, int? excludeId = null, CancellationToken cancellationToken = default)
     {
         var normalized = email.Trim().ToLowerInvariant();
@@ -133,14 +122,12 @@ public sealed class EmployeeRepository : GenericRepository<Employee>, IEmployeeR
             cancellationToken);
     }
 
-    /// <inheritdoc />
     public Task<bool> HasActiveAssignmentsAsync(int employeeId, CancellationToken cancellationToken = default)
     {
         return DbContext.AssetAssignments.AsNoTracking()
             .AnyAsync(a => a.EmployeeId == employeeId && a.ReturnedOn == null, cancellationToken);
     }
 
-    /// <inheritdoc />
     public Task<int> GetActiveAssignmentsCountAsync(int employeeId, CancellationToken cancellationToken = default)
     {
         return DbContext.AssetAssignments.AsNoTracking()
@@ -153,14 +140,14 @@ public sealed class EmployeeRepository : GenericRepository<Employee>, IEmployeeR
 
     private static IQueryable<Employee> ApplySorting(IQueryable<Employee> query, string? sortBy, string sortDirection)
     {
-        var isAsc = string.Equals(sortDirection, PaginationDefaults.Ascending, StringComparison.OrdinalIgnoreCase);
+        var isAsc = string.Equals(sortDirection, "asc", StringComparison.OrdinalIgnoreCase);
 
         return sortBy?.Trim().ToLowerInvariant() switch
         {
-            SortFields.EmployeeCode => isAsc ? query.OrderBy(e => e.EmployeeCode) : query.OrderByDescending(e => e.EmployeeCode),
-            SortFields.Department => isAsc ? query.OrderBy(e => e.Department) : query.OrderByDescending(e => e.Department),
-            SortFields.Email => isAsc ? query.OrderBy(e => e.Email) : query.OrderByDescending(e => e.Email),
-            SortFields.CreatedOn => isAsc ? query.OrderBy(e => e.CreatedOn) : query.OrderByDescending(e => e.CreatedOn),
+            "employeecode" => isAsc ? query.OrderBy(e => e.EmployeeCode) : query.OrderByDescending(e => e.EmployeeCode),
+            "department" => isAsc ? query.OrderBy(e => e.Department) : query.OrderByDescending(e => e.Department),
+            "email" => isAsc ? query.OrderBy(e => e.Email) : query.OrderByDescending(e => e.Email),
+            "createdon" => isAsc ? query.OrderBy(e => e.CreatedOn) : query.OrderByDescending(e => e.CreatedOn),
             _ => isAsc ? query.OrderBy(e => e.FullName) : query.OrderByDescending(e => e.FullName)
         };
     }

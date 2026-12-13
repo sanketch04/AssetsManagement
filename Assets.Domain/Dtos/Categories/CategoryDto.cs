@@ -1,10 +1,5 @@
-using Assets.Common.Constants;
-
 namespace Assets.Domain.Dtos.Categories;
 
-/// <summary>
-/// Read representation of an asset category.
-/// </summary>
 public sealed class CategoryDto
 {
     #region Properties
@@ -19,7 +14,7 @@ public sealed class CategoryDto
 
     public bool RequiresSerialNumber { get; set; }
 
-    public string FieldTemplateJson { get; set; } = JsonDefaults.EmptyArray;
+    public string FieldTemplateJson { get; set; } = "[]";
 
     public IReadOnlyList<CategoryFieldDefinitionDto> Fields { get; set; } = [];
 

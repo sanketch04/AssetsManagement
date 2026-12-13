@@ -2,9 +2,6 @@ using Assets.Domain.Enums;
 
 namespace Assets.Domain.Entities;
 
-/// <summary>
-/// Immutable, append-only audit timeline event for an asset.
-/// </summary>
 public class AssetHistory
 {
     #region Properties

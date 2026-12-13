@@ -3,9 +3,6 @@ using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace Assets.Api.Filters;
 
-/// <summary>
-/// Automatically resolves and runs registered FluentValidation validators for controller action arguments.
-/// </summary>
 public sealed class ValidationActionFilter : IAsyncActionFilter
 {
     #region Fields
@@ -16,9 +13,6 @@ public sealed class ValidationActionFilter : IAsyncActionFilter
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="ValidationActionFilter"/>.
-    /// </summary>
     public ValidationActionFilter(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
@@ -28,7 +22,6 @@ public sealed class ValidationActionFilter : IAsyncActionFilter
 
     #region Public Methods
 
-    /// <inheritdoc />
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         foreach (var argument in context.ActionArguments.Values)

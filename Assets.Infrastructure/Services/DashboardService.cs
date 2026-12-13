@@ -5,9 +5,6 @@ using Assets.Domain.Interfaces.Services;
 
 namespace Assets.Infrastructure.Services;
 
-/// <summary>
-/// Provides executive dashboard summary metrics and recent activity feeds.
-/// </summary>
 public sealed class DashboardService : IDashboardService
 {
     #region Fields
@@ -19,9 +16,6 @@ public sealed class DashboardService : IDashboardService
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="DashboardService"/>.
-    /// </summary>
     public DashboardService(IUnitOfWork unitOfWork, IClock clock)
     {
         _unitOfWork = unitOfWork;
@@ -32,7 +26,6 @@ public sealed class DashboardService : IDashboardService
 
     #region Public Methods
 
-    /// <inheritdoc />
     public Task<DashboardSummaryDto> GetSummaryAsync(CancellationToken cancellationToken = default)
     {
         return _unitOfWork.Dashboard.GetSummaryAsync(_clock.UtcNow, cancellationToken);

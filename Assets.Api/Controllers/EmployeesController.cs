@@ -7,9 +7,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Assets.Api.Controllers;
 
-/// <summary>
-/// Manages company employees and queries their assigned assets.
-/// </summary>
 [ApiController]
 [Route("api/employees")]
 [Authorize(Roles = RoleNames.SuperAdminOrAdmin)]
@@ -23,9 +20,6 @@ public sealed class EmployeesController : ControllerBase
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="EmployeesController"/>.
-    /// </summary>
     public EmployeesController(IEmployeeService employeeService)
     {
         _employeeService = employeeService;
@@ -35,9 +29,7 @@ public sealed class EmployeesController : ControllerBase
 
     #region GET Endpoints
 
-    /// <summary>
-    /// Returns a paginated list of employees.
-    /// </summary>
+    /// <summary>Returns a paginated list of employees.</summary>
     [HttpGet]
     public async Task<ActionResult<ApiResponse<PagedResult<EmployeeDto>>>> GetAllAsync(
         [FromQuery] PagedRequest request,
@@ -49,9 +41,7 @@ public sealed class EmployeesController : ControllerBase
         return Ok(ApiResponse<PagedResult<EmployeeDto>>.Ok(result));
     }
 
-    /// <summary>
-    /// Returns top 10 active employees matching name, employee code, or email for autocomplete.
-    /// </summary>
+    /// <summary>Returns top 10 active employees matching name, employee code, or email for autocomplete.</summary>
     [HttpGet("search")]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<EmployeeLookupDto>>>> SearchAsync(
         [FromQuery] string q = "",
@@ -61,9 +51,7 @@ public sealed class EmployeesController : ControllerBase
         return Ok(ApiResponse<IReadOnlyList<EmployeeLookupDto>>.Ok(result));
     }
 
-    /// <summary>
-    /// Retrieves an employee by ID.
-    /// </summary>
+    /// <summary>Retrieves an employee by ID.</summary>
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ApiResponse<EmployeeDto>>> GetByIdAsync(int id, CancellationToken cancellationToken)
     {
@@ -71,9 +59,7 @@ public sealed class EmployeesController : ControllerBase
         return Ok(ApiResponse<EmployeeDto>.Ok(result));
     }
 
-    /// <summary>
-    /// Returns currently held and historical assets for an employee.
-    /// </summary>
+    /// <summary>Returns currently held and historical assets for an employee.</summary>
     [HttpGet("{id:int}/assets")]
     public async Task<ActionResult<ApiResponse<EmployeeAssetOverviewDto>>> GetEmployeeAssetsAsync(
         int id,
@@ -87,9 +73,7 @@ public sealed class EmployeesController : ControllerBase
 
     #region POST Endpoints
 
-    /// <summary>
-    /// Creates a new company employee.
-    /// </summary>
+    /// <summary>Creates a new company employee.</summary>
     [HttpPost]
     public async Task<ActionResult<ApiResponse<EmployeeDto>>> CreateAsync(
         [FromBody] CreateEmployeeDto request,
@@ -103,9 +87,7 @@ public sealed class EmployeesController : ControllerBase
 
     #region PUT Endpoints
 
-    /// <summary>
-    /// Updates an existing employee record.
-    /// </summary>
+    /// <summary>Updates an existing employee record.</summary>
     [HttpPut("{id:int}")]
     public async Task<ActionResult<ApiResponse<EmployeeDto>>> UpdateAsync(
         int id,
@@ -120,9 +102,7 @@ public sealed class EmployeesController : ControllerBase
 
     #region DELETE Endpoints
 
-    /// <summary>
-    /// Deactivates an employee who has no active asset assignments.
-    /// </summary>
+    /// <summary>Deactivates an employee who has no active asset assignments.</summary>
     [HttpDelete("{id:int}")]
     public async Task<ActionResult<ApiResponse<object?>>> DeactivateAsync(int id, CancellationToken cancellationToken)
     {

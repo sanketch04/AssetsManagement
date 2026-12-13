@@ -1,8 +1,5 @@
 namespace Assets.Domain.Enums;
 
-/// <summary>
-/// Physical or functional condition of an asset.
-/// </summary>
 public enum AssetCondition
 {
     New = 1,

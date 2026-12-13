@@ -1,8 +1,5 @@
 namespace Assets.Domain.Entities;
 
-/// <summary>
-/// Base entity providing primary key, audit timestamps, actor tracking, and soft-delete flag.
-/// </summary>
 public abstract class BaseEntity
 {
     #region Properties

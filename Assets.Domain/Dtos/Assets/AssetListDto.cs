@@ -1,10 +1,5 @@
-using Assets.Domain.Enums;
-
 namespace Assets.Domain.Dtos.Assets;
 
-/// <summary>
-/// Summary projection of an asset for list views.
-/// </summary>
 public sealed class AssetListDto
 {
     #region Properties
@@ -35,9 +30,11 @@ public sealed class AssetListDto
 
     public string Location { get; set; } = string.Empty;
 
-    public AssetStatus Status { get; set; }
+    public string? ImagePath { get; set; }
 
-    public AssetCondition CurrentCondition { get; set; }
+    public Enums.AssetStatus Status { get; set; }
+
+    public Enums.AssetCondition CurrentCondition { get; set; }
 
     public int? AssignedToEmployeeId { get; set; }
 

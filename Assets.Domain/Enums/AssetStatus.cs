@@ -1,8 +1,5 @@
 namespace Assets.Domain.Enums;
 
-/// <summary>
-/// Operational lifecycle status of an asset.
-/// </summary>
 public enum AssetStatus
 {
     Available = 1,

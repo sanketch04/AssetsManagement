@@ -7,9 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Assets.Infrastructure.Repositories;
 
-/// <summary>
-/// Append-only EF Core repository for immutable <see cref="AssetHistory"/> records.
-/// </summary>
 public sealed class AssetHistoryRepository : IAssetHistoryRepository
 {
     #region Fields
@@ -20,9 +17,6 @@ public sealed class AssetHistoryRepository : IAssetHistoryRepository
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="AssetHistoryRepository"/>.
-    /// </summary>
     public AssetHistoryRepository(AssetsDbContext dbContext)
     {
         _dbContext = dbContext;
@@ -32,13 +26,11 @@ public sealed class AssetHistoryRepository : IAssetHistoryRepository
 
     #region Public Methods
 
-    /// <inheritdoc />
     public async Task AddAsync(AssetHistory entry, CancellationToken cancellationToken = default)
     {
         await _dbContext.AssetHistories.AddAsync(entry, cancellationToken);
     }
 
-    /// <inheritdoc />
     public async Task<PagedResult<AssetHistoryDto>> GetByAssetIdAsync(
         int assetId,
         PagedRequest request,

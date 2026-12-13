@@ -7,9 +7,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Assets.Api.Controllers;
 
-/// <summary>
-/// Manages asset categories and their dynamic specification field templates.
-/// </summary>
 [ApiController]
 [Route("api/categories")]
 [Authorize(Roles = RoleNames.SuperAdminOrAdmin)]
@@ -23,9 +20,6 @@ public sealed class CategoriesController : ControllerBase
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="CategoriesController"/>.
-    /// </summary>
     public CategoriesController(ICategoryService categoryService)
     {
         _categoryService = categoryService;
@@ -35,9 +29,7 @@ public sealed class CategoriesController : ControllerBase
 
     #region GET Endpoints
 
-    /// <summary>
-    /// Returns a paginated list of asset categories.
-    /// </summary>
+    /// <summary>Returns a paginated list of asset categories.</summary>
     [HttpGet]
     public async Task<ActionResult<ApiResponse<PagedResult<CategoryDto>>>> GetAllAsync(
         [FromQuery] PagedRequest request,
@@ -48,9 +40,7 @@ public sealed class CategoriesController : ControllerBase
         return Ok(ApiResponse<PagedResult<CategoryDto>>.Ok(result));
     }
 
-    /// <summary>
-    /// Retrieves a category by ID.
-    /// </summary>
+    /// <summary>Retrieves a category by ID.</summary>
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ApiResponse<CategoryDto>>> GetByIdAsync(int id, CancellationToken cancellationToken)
     {
@@ -58,9 +48,7 @@ public sealed class CategoriesController : ControllerBase
         return Ok(ApiResponse<CategoryDto>.Ok(result));
     }
 
-    /// <summary>
-    /// Returns the parsed dynamic specification field template for a category.
-    /// </summary>
+    /// <summary>Returns the parsed dynamic specification field template for a category.</summary>
     [HttpGet("{id:int}/field-template")]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<CategoryFieldDefinitionDto>>>> GetFieldTemplateAsync(
         int id,
@@ -74,9 +62,7 @@ public sealed class CategoriesController : ControllerBase
 
     #region POST Endpoints
 
-    /// <summary>
-    /// Creates a new asset category.
-    /// </summary>
+    /// <summary>Creates a new asset category.</summary>
     [HttpPost]
     public async Task<ActionResult<ApiResponse<CategoryDto>>> CreateAsync(
         [FromBody] CreateCategoryDto request,
@@ -90,9 +76,7 @@ public sealed class CategoriesController : ControllerBase
 
     #region PUT Endpoints
 
-    /// <summary>
-    /// Updates an existing asset category.
-    /// </summary>
+    /// <summary>Updates an existing asset category.</summary>
     [HttpPut("{id:int}")]
     public async Task<ActionResult<ApiResponse<CategoryDto>>> UpdateAsync(
         int id,
@@ -107,9 +91,7 @@ public sealed class CategoriesController : ControllerBase
 
     #region DELETE Endpoints
 
-    /// <summary>
-    /// Deactivates an asset category.
-    /// </summary>
+    /// <summary>Deactivates an asset category.</summary>
     [HttpDelete("{id:int}")]
     public async Task<ActionResult<ApiResponse<object?>>> DeactivateAsync(int id, CancellationToken cancellationToken)
     {

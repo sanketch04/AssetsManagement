@@ -11,9 +11,6 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Assets.Infrastructure.Services;
 
-/// <summary>
-/// Generates signed JWT bearer tokens using configured HMAC-SHA256 settings.
-/// </summary>
 public sealed class JwtTokenGenerator : IJwtTokenGenerator
 {
     #region Fields
@@ -25,9 +22,6 @@ public sealed class JwtTokenGenerator : IJwtTokenGenerator
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="JwtTokenGenerator"/>.
-    /// </summary>
     public JwtTokenGenerator(IOptions<JwtOptions> jwtOptions, IClock clock)
     {
         _jwtOptions = jwtOptions.Value;
@@ -38,7 +32,6 @@ public sealed class JwtTokenGenerator : IJwtTokenGenerator
 
     #region Public Methods
 
-    /// <inheritdoc />
     public (string Token, DateTime ExpiresAtUtc) GenerateToken(User user)
     {
         var now = _clock.UtcNow;
@@ -65,8 +58,7 @@ public sealed class JwtTokenGenerator : IJwtTokenGenerator
             expires: expiresAt,
             signingCredentials: credentials);
 
-        var token = new JwtSecurityTokenHandler().WriteToken(tokenDescriptor);
-        return (token, expiresAt);
+        return (new JwtSecurityTokenHandler().WriteToken(tokenDescriptor), expiresAt);
     }
 
     #endregion

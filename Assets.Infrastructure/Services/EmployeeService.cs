@@ -10,12 +10,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Assets.Infrastructure.Services;
 
-/// <summary>
-/// Manages company employees and queries their held and historical assets.
-/// </summary>
 public sealed class EmployeeService : IEmployeeService
 {
     #region Fields
+
+    private const int AutocompleteLimit = 10;
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -25,9 +24,6 @@ public sealed class EmployeeService : IEmployeeService
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="EmployeeService"/>.
-    /// </summary>
     public EmployeeService(
         IUnitOfWork unitOfWork,
         IMapper mapper,
@@ -42,7 +38,6 @@ public sealed class EmployeeService : IEmployeeService
 
     #region Public Methods
 
-    /// <inheritdoc />
     public Task<PagedResult<EmployeeDto>> GetPagedAsync(
         PagedRequest request,
         string? department,
@@ -52,18 +47,13 @@ public sealed class EmployeeService : IEmployeeService
         return _unitOfWork.Employees.GetPagedAsync(request, department, isActive, cancellationToken);
     }
 
-    /// <inheritdoc />
     public Task<IReadOnlyList<EmployeeLookupDto>> SearchActiveAsync(
         string query,
         CancellationToken cancellationToken = default)
     {
-        return _unitOfWork.Employees.SearchActiveAsync(
-            query,
-            PaginationDefaults.AutocompleteLimit,
-            cancellationToken);
+        return _unitOfWork.Employees.SearchActiveAsync(query, AutocompleteLimit, cancellationToken);
     }
 
-    /// <inheritdoc />
     public async Task<EmployeeDto> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var employee = await _unitOfWork.Employees.GetByIdAsync(id, cancellationToken)
@@ -72,7 +62,6 @@ public sealed class EmployeeService : IEmployeeService
         return await BuildEmployeeDtoAsync(employee, cancellationToken);
     }
 
-    /// <inheritdoc />
     public async Task<EmployeeAssetOverviewDto> GetEmployeeAssetsAsync(int id, CancellationToken cancellationToken = default)
     {
         var employee = await _unitOfWork.Employees.GetByIdAsync(id, cancellationToken)
@@ -95,21 +84,12 @@ public sealed class EmployeeService : IEmployeeService
         };
     }
 
-    /// <inheritdoc />
     public async Task<EmployeeDto> CreateAsync(CreateEmployeeDto request, CancellationToken cancellationToken = default)
     {
         var code = request.EmployeeCode.Trim().ToUpperInvariant();
         var email = request.Email.Trim().ToLowerInvariant();
 
-        if (await _unitOfWork.Employees.EmployeeCodeExistsAsync(code, null, cancellationToken))
-        {
-            throw new ConflictException(AppMessages.EmployeeCodeExists);
-        }
-
-        if (await _unitOfWork.Employees.EmailExistsAsync(email, null, cancellationToken))
-        {
-            throw new ConflictException(AppMessages.EmployeeEmailExists);
-        }
+        await EnsureUniqueCodeAndEmailAsync(code, email, null, cancellationToken);
 
         var employee = _mapper.Map<Employee>(request);
         employee.Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
@@ -120,11 +100,9 @@ public sealed class EmployeeService : IEmployeeService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Employee {EmployeeId} ({EmployeeCode}) created.", employee.Id, employee.EmployeeCode);
-
         return await BuildEmployeeDtoAsync(employee, cancellationToken);
     }
 
-    /// <inheritdoc />
     public async Task<EmployeeDto> UpdateAsync(int id, UpdateEmployeeDto request, CancellationToken cancellationToken = default)
     {
         var employee = await _unitOfWork.Employees.GetByIdForUpdateAsync(id, cancellationToken)
@@ -133,15 +111,7 @@ public sealed class EmployeeService : IEmployeeService
         var code = request.EmployeeCode.Trim().ToUpperInvariant();
         var email = request.Email.Trim().ToLowerInvariant();
 
-        if (await _unitOfWork.Employees.EmployeeCodeExistsAsync(code, id, cancellationToken))
-        {
-            throw new ConflictException(AppMessages.EmployeeCodeExists);
-        }
-
-        if (await _unitOfWork.Employees.EmailExistsAsync(email, id, cancellationToken))
-        {
-            throw new ConflictException(AppMessages.EmployeeEmailExists);
-        }
+        await EnsureUniqueCodeAndEmailAsync(code, email, id, cancellationToken);
 
         if (!request.IsActive && employee.IsActive &&
             await _unitOfWork.Employees.HasActiveAssignmentsAsync(id, cancellationToken))
@@ -160,11 +130,9 @@ public sealed class EmployeeService : IEmployeeService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Employee {EmployeeId} ({EmployeeCode}) updated.", employee.Id, employee.EmployeeCode);
-
         return await BuildEmployeeDtoAsync(employee, cancellationToken);
     }
 
-    /// <inheritdoc />
     public async Task DeactivateAsync(int id, CancellationToken cancellationToken = default)
     {
         var employee = await _unitOfWork.Employees.GetByIdForUpdateAsync(id, cancellationToken)
@@ -184,6 +152,23 @@ public sealed class EmployeeService : IEmployeeService
     #endregion
 
     #region Private Methods
+
+    private async Task EnsureUniqueCodeAndEmailAsync(
+        string code,
+        string email,
+        int? excludeId,
+        CancellationToken cancellationToken)
+    {
+        if (await _unitOfWork.Employees.EmployeeCodeExistsAsync(code, excludeId, cancellationToken))
+        {
+            throw new ConflictException(AppMessages.EmployeeCodeExists);
+        }
+
+        if (await _unitOfWork.Employees.EmailExistsAsync(email, excludeId, cancellationToken))
+        {
+            throw new ConflictException(AppMessages.EmployeeEmailExists);
+        }
+    }
 
     private async Task<EmployeeDto> BuildEmployeeDtoAsync(Employee employee, CancellationToken cancellationToken)
     {

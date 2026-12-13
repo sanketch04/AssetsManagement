@@ -1,4 +1,3 @@
-using Assets.Common.Constants;
 using Assets.Domain.Dtos.Dashboard;
 using Assets.Domain.Dtos.History;
 using Assets.Domain.Enums;
@@ -8,9 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Assets.Infrastructure.Repositories;
 
-/// <summary>
-/// Grouped read-only repository producing executive dashboard analytics without loading full tables.
-/// </summary>
 public sealed class DashboardRepository : IDashboardRepository
 {
     #region Fields
@@ -21,9 +17,6 @@ public sealed class DashboardRepository : IDashboardRepository
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="DashboardRepository"/>.
-    /// </summary>
     public DashboardRepository(AssetsDbContext dbContext)
     {
         _dbContext = dbContext;
@@ -33,11 +26,11 @@ public sealed class DashboardRepository : IDashboardRepository
 
     #region Public Methods
 
-    /// <inheritdoc />
     public async Task<DashboardSummaryDto> GetSummaryAsync(DateTime utcNow, CancellationToken cancellationToken = default)
     {
+        const int warrantyWindowDays = 30;
         var today = utcNow.Date;
-        var windowEnd = today.AddDays(DashboardConstants.WarrantyExpiryWindowDays);
+        var windowEnd = today.AddDays(warrantyWindowDays);
 
         var assetBuckets = await _dbContext.Assets
             .AsNoTracking()
@@ -164,7 +157,7 @@ public sealed class DashboardRepository : IDashboardRepository
 
         var expiringSoon = await expiringQuery
             .OrderBy(a => a.WarrantyExpiryDate)
-            .Take(DashboardConstants.TopWarrantyExpiringCount)
+            .Take(5)
             .Select(a => new WarrantyExpiringAssetDto
             {
                 AssetId = a.Id,
@@ -191,7 +184,7 @@ public sealed class DashboardRepository : IDashboardRepository
                 AssetsInUseCount = g.Count()
             })
             .OrderByDescending(d => d.AssetsInUseCount)
-            .Take(DashboardConstants.TopDepartmentsCount)
+            .Take(5)
             .ToListAsync(cancellationToken);
     }
 
@@ -200,7 +193,7 @@ public sealed class DashboardRepository : IDashboardRepository
         return await _dbContext.AssetAssignments
             .AsNoTracking()
             .OrderByDescending(a => a.AssignedOn)
-            .Take(DashboardConstants.RecentAssignmentsCount)
+            .Take(5)
             .Select(a => new RecentAssignmentSummaryDto
             {
                 AssignmentId = a.Id,
@@ -220,7 +213,7 @@ public sealed class DashboardRepository : IDashboardRepository
             .AsNoTracking()
             .Where(a => a.ReturnedOn != null && a.HasDamage)
             .OrderByDescending(a => a.ReturnedOn)
-            .Take(DashboardConstants.RecentDamagedReturnsCount)
+            .Take(5)
             .Select(a => new RecentDamagedReturnDto
             {
                 AssignmentId = a.Id,
@@ -241,7 +234,7 @@ public sealed class DashboardRepository : IDashboardRepository
             .AsNoTracking()
             .OrderByDescending(h => h.EventOn)
             .ThenByDescending(h => h.Id)
-            .Take(DashboardConstants.RecentActivityFeedCount)
+            .Take(10)
             .Select(h => new AssetHistoryDto
             {
                 Id = h.Id,

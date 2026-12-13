@@ -1,4 +1,3 @@
-using Assets.Common.Constants;
 using Assets.Common.Responses;
 using Assets.Domain.Entities;
 using Assets.Domain.Enums;
@@ -8,16 +7,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Assets.Infrastructure.Repositories;
 
-/// <summary>
-/// EF Core repository for <see cref="User"/> accounts.
-/// </summary>
 public sealed class UserRepository : GenericRepository<User>, IUserRepository
 {
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="UserRepository"/>.
-    /// </summary>
     public UserRepository(AssetsDbContext dbContext) : base(dbContext)
     {
     }
@@ -26,7 +19,6 @@ public sealed class UserRepository : GenericRepository<User>, IUserRepository
 
     #region Public Methods
 
-    /// <inheritdoc />
     public Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)
     {
         var normalized = email.Trim().ToLowerInvariant();
@@ -34,14 +26,12 @@ public sealed class UserRepository : GenericRepository<User>, IUserRepository
             .FirstOrDefaultAsync(u => u.Email.ToLower() == normalized, cancellationToken);
     }
 
-    /// <inheritdoc />
     public Task<User?> GetByEmailForUpdateAsync(string email, CancellationToken cancellationToken = default)
     {
         var normalized = email.Trim().ToLowerInvariant();
         return DbSet.FirstOrDefaultAsync(u => u.Email.ToLower() == normalized, cancellationToken);
     }
 
-    /// <inheritdoc />
     public async Task<PagedResult<User>> GetPagedAsync(PagedRequest request, CancellationToken cancellationToken = default)
     {
         var query = DbSet.AsNoTracking().AsQueryable();
@@ -63,7 +53,6 @@ public sealed class UserRepository : GenericRepository<User>, IUserRepository
         return new PagedResult<User>(items, totalCount, request.Page, request.PageSize);
     }
 
-    /// <inheritdoc />
     public Task<int> CountActiveSuperAdminsAsync(CancellationToken cancellationToken = default)
     {
         return DbSet.AsNoTracking()
@@ -76,14 +65,14 @@ public sealed class UserRepository : GenericRepository<User>, IUserRepository
 
     private static IQueryable<User> ApplySorting(IQueryable<User> query, string? sortBy, string sortDirection)
     {
-        var isAsc = string.Equals(sortDirection, PaginationDefaults.Ascending, StringComparison.OrdinalIgnoreCase);
+        var isAsc = string.Equals(sortDirection, "asc", StringComparison.OrdinalIgnoreCase);
 
         return sortBy?.Trim().ToLowerInvariant() switch
         {
-            SortFields.FullName => isAsc ? query.OrderBy(u => u.FullName) : query.OrderByDescending(u => u.FullName),
-            SortFields.Email => isAsc ? query.OrderBy(u => u.Email) : query.OrderByDescending(u => u.Email),
-            SortFields.Role => isAsc ? query.OrderBy(u => u.Role) : query.OrderByDescending(u => u.Role),
-            SortFields.CreatedOn => isAsc ? query.OrderBy(u => u.CreatedOn) : query.OrderByDescending(u => u.CreatedOn),
+            "fullname" => isAsc ? query.OrderBy(u => u.FullName) : query.OrderByDescending(u => u.FullName),
+            "email" => isAsc ? query.OrderBy(u => u.Email) : query.OrderByDescending(u => u.Email),
+            "role" => isAsc ? query.OrderBy(u => u.Role) : query.OrderByDescending(u => u.Role),
+            "createdon" => isAsc ? query.OrderBy(u => u.CreatedOn) : query.OrderByDescending(u => u.CreatedOn),
             _ => isAsc ? query.OrderBy(u => u.Id) : query.OrderByDescending(u => u.Id)
         };
     }

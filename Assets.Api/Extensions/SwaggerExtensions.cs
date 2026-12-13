@@ -3,9 +3,6 @@ using Microsoft.OpenApi;
 
 namespace Assets.Api.Extensions;
 
-/// <summary>
-/// Registers Swagger / OpenAPI generation with JWT Bearer authentication support.
-/// </summary>
 public static class SwaggerExtensions
 {
     #region Fields
@@ -20,9 +17,6 @@ public static class SwaggerExtensions
 
     #region Public Methods
 
-    /// <summary>
-    /// Configures SwaggerGen with Bearer JWT authorization button support.
-    /// </summary>
     public static IServiceCollection AddSwaggerDocumentation(this IServiceCollection services)
     {
         services.AddEndpointsApiExplorer();

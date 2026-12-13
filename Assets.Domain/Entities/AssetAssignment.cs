@@ -2,9 +2,6 @@ using Assets.Domain.Enums;
 
 namespace Assets.Domain.Entities;
 
-/// <summary>
-/// Represents a single issue-and-return lifecycle of an asset assigned to an employee.
-/// </summary>
 public class AssetAssignment : BaseEntity
 {
     #region Properties

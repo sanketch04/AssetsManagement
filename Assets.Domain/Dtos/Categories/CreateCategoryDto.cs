@@ -1,10 +1,5 @@
-using Assets.Common.Constants;
-
 namespace Assets.Domain.Dtos.Categories;
 
-/// <summary>
-/// Request payload for creating a new asset category.
-/// </summary>
 public sealed class CreateCategoryDto
 {
     #region Properties
@@ -17,7 +12,7 @@ public sealed class CreateCategoryDto
 
     public bool RequiresSerialNumber { get; set; }
 
-    public string FieldTemplateJson { get; set; } = JsonDefaults.EmptyArray;
+    public string FieldTemplateJson { get; set; } = "[]";
 
     #endregion
 }

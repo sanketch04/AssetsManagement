@@ -1,12 +1,8 @@
-using Assets.Common.Constants;
 using Assets.Domain.Dtos.Assignments;
 using Assets.Domain.Enums;
 
 namespace Assets.Domain.Dtos.Assets;
 
-/// <summary>
-/// Full detailed representation of an asset including dynamic specifications and current assignment.
-/// </summary>
 public sealed class AssetDetailDto
 {
     #region Properties
@@ -43,11 +39,13 @@ public sealed class AssetDetailDto
 
     public AssetCondition CurrentCondition { get; set; }
 
-    public string SpecsJson { get; set; } = JsonDefaults.EmptyObject;
+    public string SpecsJson { get; set; } = "{}";
 
     public IReadOnlyDictionary<string, object?> Specs { get; set; } = new Dictionary<string, object?>();
 
     public string? Notes { get; set; }
+
+    public string? ImagePath { get; set; }
 
     public byte[] RowVersion { get; set; } = [];
 

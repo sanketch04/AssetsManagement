@@ -9,9 +9,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Assets.Api.Controllers;
 
-/// <summary>
-/// Manages assets, lifecycle state transitions, repair workflows, and timeline history.
-/// </summary>
 [ApiController]
 [Route("api/assets")]
 [Authorize(Roles = RoleNames.SuperAdminOrAdmin)]
@@ -25,9 +22,6 @@ public sealed class AssetsController : ControllerBase
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="AssetsController"/>.
-    /// </summary>
     public AssetsController(IAssetService assetService)
     {
         _assetService = assetService;
@@ -37,9 +31,7 @@ public sealed class AssetsController : ControllerBase
 
     #region GET Endpoints
 
-    /// <summary>
-    /// Returns a paginated, filtered list of assets.
-    /// </summary>
+    /// <summary>Returns a paginated, filtered list of assets.</summary>
     [HttpGet]
     public async Task<ActionResult<ApiResponse<PagedResult<AssetListDto>>>> GetAllAsync(
         [FromQuery] AssetFilterRequest filter,
@@ -49,9 +41,7 @@ public sealed class AssetsController : ControllerBase
         return Ok(ApiResponse<PagedResult<AssetListDto>>.Ok(result));
     }
 
-    /// <summary>
-    /// Retrieves full asset details by ID.
-    /// </summary>
+    /// <summary>Retrieves full asset details by ID.</summary>
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ApiResponse<AssetDetailDto>>> GetByIdAsync(int id, CancellationToken cancellationToken)
     {
@@ -59,9 +49,7 @@ public sealed class AssetsController : ControllerBase
         return Ok(ApiResponse<AssetDetailDto>.Ok(result));
     }
 
-    /// <summary>
-    /// Returns the immutable audit timeline for an asset, newest first.
-    /// </summary>
+    /// <summary>Returns the immutable audit timeline for an asset, newest first.</summary>
     [HttpGet("{id:int}/history")]
     public async Task<ActionResult<ApiResponse<PagedResult<AssetHistoryDto>>>> GetHistoryAsync(
         int id,
@@ -72,9 +60,7 @@ public sealed class AssetsController : ControllerBase
         return Ok(ApiResponse<PagedResult<AssetHistoryDto>>.Ok(result));
     }
 
-    /// <summary>
-    /// Returns assignment cycles for an asset.
-    /// </summary>
+    /// <summary>Returns assignment cycles for an asset.</summary>
     [HttpGet("{id:int}/assignments")]
     public async Task<ActionResult<ApiResponse<PagedResult<AssetAssignmentDto>>>> GetAssignmentsAsync(
         int id,
@@ -89,9 +75,7 @@ public sealed class AssetsController : ControllerBase
 
     #region POST Endpoints
 
-    /// <summary>
-    /// Registers a new asset with an auto-generated tag and specification validation.
-    /// </summary>
+    /// <summary>Registers a new asset with an auto-generated tag and specification validation.</summary>
     [HttpPost]
     public async Task<ActionResult<ApiResponse<AssetDetailDto>>> CreateAsync(
         [FromBody] CreateAssetDto request,
@@ -101,9 +85,20 @@ public sealed class AssetsController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, ApiResponse<AssetDetailDto>.Ok(result, AppMessages.AssetCreated));
     }
 
-    /// <summary>
-    /// Retires an unassigned asset.
-    /// </summary>
+    /// <summary>Uploads or replaces an image for a non-retired asset.</summary>
+    [HttpPost("{id:int}/image")]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<ApiResponse<AssetDetailDto>>> UploadImageAsync(
+        int id,
+        IFormFile file,
+        CancellationToken cancellationToken)
+    {
+        await using var stream = file.OpenReadStream();
+        var result = await _assetService.UploadImageAsync(id, stream, file.FileName, file.Length, cancellationToken);
+        return Ok(ApiResponse<AssetDetailDto>.Ok(result, AppMessages.AssetImageUploaded));
+    }
+
+    /// <summary>Retires an unassigned asset.</summary>
     [HttpPost("{id:int}/retire")]
     public async Task<ActionResult<ApiResponse<AssetDetailDto>>> RetireAsync(
         int id,
@@ -114,9 +109,7 @@ public sealed class AssetsController : ControllerBase
         return Ok(ApiResponse<AssetDetailDto>.Ok(result, AppMessages.AssetRetired));
     }
 
-    /// <summary>
-    /// Moves an available asset to UnderRepair status.
-    /// </summary>
+    /// <summary>Moves an available asset to UnderRepair status.</summary>
     [HttpPost("{id:int}/send-to-repair")]
     public async Task<ActionResult<ApiResponse<AssetDetailDto>>> SendToRepairAsync(
         int id,
@@ -127,9 +120,7 @@ public sealed class AssetsController : ControllerBase
         return Ok(ApiResponse<AssetDetailDto>.Ok(result, AppMessages.AssetSentToRepair));
     }
 
-    /// <summary>
-    /// Marks an asset under repair as repaired and returns it to Available status.
-    /// </summary>
+    /// <summary>Marks an asset under repair as repaired and returns it to Available status.</summary>
     [HttpPost("{id:int}/mark-repaired")]
     public async Task<ActionResult<ApiResponse<AssetDetailDto>>> MarkRepairedAsync(
         int id,
@@ -144,9 +135,7 @@ public sealed class AssetsController : ControllerBase
 
     #region PUT Endpoints
 
-    /// <summary>
-    /// Updates an existing non-retired asset.
-    /// </summary>
+    /// <summary>Updates an existing non-retired asset.</summary>
     [HttpPut("{id:int}")]
     public async Task<ActionResult<ApiResponse<AssetDetailDto>>> UpdateAsync(
         int id,
@@ -161,14 +150,22 @@ public sealed class AssetsController : ControllerBase
 
     #region DELETE Endpoints
 
-    /// <summary>
-    /// Soft-deletes an unassigned asset.
-    /// </summary>
+    /// <summary>Soft-deletes an unassigned asset.</summary>
     [HttpDelete("{id:int}")]
     public async Task<ActionResult<ApiResponse<object?>>> DeleteAsync(int id, CancellationToken cancellationToken)
     {
         await _assetService.DeleteAsync(id, cancellationToken);
         return Ok(ApiResponse<object?>.Ok(null, AppMessages.AssetDeleted));
+    }
+
+    /// <summary>Removes the image from a non-retired asset.</summary>
+    [HttpDelete("{id:int}/image")]
+    public async Task<ActionResult<ApiResponse<AssetDetailDto>>> RemoveImageAsync(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var result = await _assetService.RemoveImageAsync(id, cancellationToken);
+        return Ok(ApiResponse<AssetDetailDto>.Ok(result, AppMessages.AssetImageRemoved));
     }
 
     #endregion

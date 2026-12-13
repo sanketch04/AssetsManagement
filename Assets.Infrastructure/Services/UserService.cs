@@ -11,9 +11,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Assets.Infrastructure.Services;
 
-/// <summary>
-/// Manages system administrator accounts with strict SuperAdmin-only enforcement.
-/// </summary>
 public sealed class UserService : IUserService
 {
     #region Fields
@@ -27,9 +24,6 @@ public sealed class UserService : IUserService
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="UserService"/>.
-    /// </summary>
     public UserService(
         IUnitOfWork unitOfWork,
         ICurrentUserService currentUserService,
@@ -46,7 +40,6 @@ public sealed class UserService : IUserService
 
     #region Public Methods
 
-    /// <inheritdoc />
     public async Task<PagedResult<UserDto>> GetPagedAsync(PagedRequest request, CancellationToken cancellationToken = default)
     {
         EnsureSuperAdmin();
@@ -57,7 +50,6 @@ public sealed class UserService : IUserService
         return new PagedResult<UserDto>(mapped, pagedUsers.TotalCount, pagedUsers.Page, pagedUsers.PageSize);
     }
 
-    /// <inheritdoc />
     public async Task<UserDto> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         EnsureSuperAdmin();
@@ -68,7 +60,6 @@ public sealed class UserService : IUserService
         return _mapper.Map<UserDto>(user);
     }
 
-    /// <inheritdoc />
     public async Task<UserDto> CreateAsync(CreateUserDto request, CancellationToken cancellationToken = default)
     {
         EnsureSuperAdmin();
@@ -96,16 +87,12 @@ public sealed class UserService : IUserService
         await _unitOfWork.Users.AddAsync(user, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation(
-            "User {NewUserId} created with role {Role} by SuperAdmin {ActorUserId}.",
-            user.Id,
-            user.Role,
-            _currentUserService.UserId);
+        _logger.LogInformation("User {NewUserId} created with role {Role} by SuperAdmin {ActorUserId}.",
+            user.Id, user.Role, _currentUserService.UserId);
 
         return _mapper.Map<UserDto>(user);
     }
 
-    /// <inheritdoc />
     public async Task<UserDto> UpdateAsync(int id, UpdateUserDto request, CancellationToken cancellationToken = default)
     {
         EnsureSuperAdmin();
@@ -113,20 +100,7 @@ public sealed class UserService : IUserService
         var user = await _unitOfWork.Users.GetByIdForUpdateAsync(id, cancellationToken)
             ?? throw new NotFoundException(AppMessages.UserNotFound);
 
-        if (user.Role != UserRole.SuperAdmin && request.Role == UserRole.SuperAdmin)
-        {
-            throw new BusinessRuleException(AppMessages.CannotCreateSuperAdmin);
-        }
-
-        var wouldRemoveActiveSuperAdmin =
-            user.Role == UserRole.SuperAdmin &&
-            user.IsActive &&
-            (request.Role != UserRole.SuperAdmin || !request.IsActive);
-
-        if (wouldRemoveActiveSuperAdmin)
-        {
-            await EnsureAnotherActiveSuperAdminExistsAsync(cancellationToken);
-        }
+        await ValidateRoleAndStatusChangeAsync(user, request, cancellationToken);
 
         var previousRole = user.Role;
         var previousStatus = user.IsActive;
@@ -139,20 +113,13 @@ public sealed class UserService : IUserService
 
         if (previousRole != user.Role || previousStatus != user.IsActive)
         {
-            _logger.LogInformation(
-                "User {UserId} updated by SuperAdmin {ActorUserId}: Role {OldRole}->{NewRole}, Active {OldActive}->{NewActive}.",
-                user.Id,
-                _currentUserService.UserId,
-                previousRole,
-                user.Role,
-                previousStatus,
-                user.IsActive);
+            _logger.LogInformation("User {UserId} updated by SuperAdmin {ActorUserId}: Role {OldRole}->{NewRole}, Active {OldActive}->{NewActive}.",
+                user.Id, _currentUserService.UserId, previousRole, user.Role, previousStatus, user.IsActive);
         }
 
         return _mapper.Map<UserDto>(user);
     }
 
-    /// <inheritdoc />
     public async Task DeactivateAsync(int id, CancellationToken cancellationToken = default)
     {
         EnsureSuperAdmin();
@@ -168,13 +135,9 @@ public sealed class UserService : IUserService
         user.IsActive = false;
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation(
-            "User {UserId} deactivated by SuperAdmin {ActorUserId}.",
-            user.Id,
-            _currentUserService.UserId);
+        _logger.LogInformation("User {UserId} deactivated by SuperAdmin {ActorUserId}.", user.Id, _currentUserService.UserId);
     }
 
-    /// <inheritdoc />
     public async Task ResetPasswordAsync(int id, ResetPasswordDto request, CancellationToken cancellationToken = default)
     {
         EnsureSuperAdmin();
@@ -185,10 +148,7 @@ public sealed class UserService : IUserService
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation(
-            "Password reset for user {UserId} by SuperAdmin {ActorUserId}.",
-            user.Id,
-            _currentUserService.UserId);
+        _logger.LogInformation("Password reset for user {UserId} by SuperAdmin {ActorUserId}.", user.Id, _currentUserService.UserId);
     }
 
     #endregion
@@ -200,6 +160,24 @@ public sealed class UserService : IUserService
         if (!_currentUserService.IsSuperAdmin)
         {
             throw new ForbiddenOperationException(AppMessages.OnlySuperAdminCanManageUsers);
+        }
+    }
+
+    private async Task ValidateRoleAndStatusChangeAsync(User user, UpdateUserDto request, CancellationToken cancellationToken)
+    {
+        if (user.Role != UserRole.SuperAdmin && request.Role == UserRole.SuperAdmin)
+        {
+            throw new BusinessRuleException(AppMessages.CannotCreateSuperAdmin);
+        }
+
+        var removesActiveSuperAdmin =
+            user.Role == UserRole.SuperAdmin &&
+            user.IsActive &&
+            (request.Role != UserRole.SuperAdmin || !request.IsActive);
+
+        if (removesActiveSuperAdmin)
+        {
+            await EnsureAnotherActiveSuperAdminExistsAsync(cancellationToken);
         }
     }
 

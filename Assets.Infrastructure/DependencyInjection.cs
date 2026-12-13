@@ -14,16 +14,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Assets.Infrastructure;
 
-/// <summary>
-/// Registers infrastructure persistence, repositories, domain services, and configuration options.
-/// </summary>
 public static class DependencyInjection
 {
     #region Public Methods
 
-    /// <summary>
-    /// Adds EF Core, repositories, unit of work, seeding, and application services to the DI container.
-    /// </summary>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         ConfigureOptions(services, configuration);

@@ -4,16 +4,10 @@ using AutoMapper;
 
 namespace Assets.Domain.Mappings;
 
-/// <summary>
-/// AutoMapper profile for employee DTOs.
-/// </summary>
 public sealed class EmployeeProfile : Profile
 {
     #region Constructor
 
-    /// <summary>
-    /// Configures mappings for <see cref="Employee"/>.
-    /// </summary>
     public EmployeeProfile()
     {
         CreateMap<Employee, EmployeeDto>()

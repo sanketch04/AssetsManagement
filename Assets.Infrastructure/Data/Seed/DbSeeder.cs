@@ -10,9 +10,6 @@ using Microsoft.Extensions.Options;
 
 namespace Assets.Infrastructure.Data.Seed;
 
-/// <summary>
-/// Idempotent database seeder creating realistic prototype users, categories, employees, assets, assignments, and history.
-/// </summary>
 public sealed class DbSeeder
 {
     #region Fields
@@ -31,9 +28,6 @@ public sealed class DbSeeder
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="DbSeeder"/>.
-    /// </summary>
     public DbSeeder(
         AssetsDbContext dbContext,
         IClock clock,
@@ -50,9 +44,6 @@ public sealed class DbSeeder
 
     #region Public Methods
 
-    /// <summary>
-    /// Seeds initial users, categories, employees, assets, assignments, and history if the database is empty.
-    /// </summary>
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
         if (await _dbContext.Users.IgnoreQueryFilters().AnyAsync(cancellationToken))
@@ -131,46 +122,46 @@ public sealed class DbSeeder
         var list = new List<Category>
         {
             BuildCategory("Laptop", "LAP", "Portable company laptops", true,
-                [Field("ram", "RAM", CategoryFieldTypes.Text, true), Field("processor", "Processor", CategoryFieldTypes.Text, true), Field("storage", "Storage", CategoryFieldTypes.Text, true), Field("os", "Operating System", CategoryFieldTypes.Text, true)],
+                [Field("ram", "RAM", "text", true), Field("processor", "Processor", "text", true), Field("storage", "Storage", "text", true), Field("os", "Operating System", "text", true)],
                 createdByUserId, now),
             BuildCategory("Desktop", "DES", "Workstation desktop towers", true,
-                [Field("processor", "Processor", CategoryFieldTypes.Text, true), Field("ram", "RAM", CategoryFieldTypes.Text, true), Field("storage", "Storage", CategoryFieldTypes.Text, true), Field("os", "Operating System", CategoryFieldTypes.Text, true)],
+                [Field("processor", "Processor", "text", true), Field("ram", "RAM", "text", true), Field("storage", "Storage", "text", true), Field("os", "Operating System", "text", true)],
                 createdByUserId, now),
             BuildCategory("Monitor", "MON", "External office displays", true,
-                [Field("screenSize", "Screen Size", CategoryFieldTypes.Text, true), Field("resolution", "Resolution", CategoryFieldTypes.Text, true), Field("panelType", "Panel Type", CategoryFieldTypes.Select, false, ["IPS", "VA", "OLED", "TN"])],
+                [Field("screenSize", "Screen Size", "text", true), Field("resolution", "Resolution", "text", true), Field("panelType", "Panel Type", "select", false, ["IPS", "VA", "OLED", "TN"])],
                 createdByUserId, now),
             BuildCategory("Keyboard", "KBD", "Wired and wireless keyboards", false,
-                [Field("layout", "Layout", CategoryFieldTypes.Text, true), Field("wireless", "Wireless", CategoryFieldTypes.Boolean, true)],
+                [Field("layout", "Layout", "text", true), Field("wireless", "Wireless", "boolean", true)],
                 createdByUserId, now),
             BuildCategory("Mouse", "MSE", "Ergonomic and standard mice", false,
-                [Field("dpi", "DPI", CategoryFieldTypes.Number, false), Field("wireless", "Wireless", CategoryFieldTypes.Boolean, true)],
+                [Field("dpi", "DPI", "number", false), Field("wireless", "Wireless", "boolean", true)],
                 createdByUserId, now),
             BuildCategory("Mobile Phone", "MOB", "Corporate smartphones", true,
-                [Field("os", "Operating System", CategoryFieldTypes.Select, true, ["iOS", "Android"]), Field("storage", "Storage", CategoryFieldTypes.Text, true)],
+                [Field("os", "Operating System", "select", true, ["iOS", "Android"]), Field("storage", "Storage", "text", true)],
                 createdByUserId, now),
             BuildCategory("Docking Station", "DOC", "USB-C and Thunderbolt docks", true,
-                [Field("ports", "Ports", CategoryFieldTypes.Text, true), Field("powerDeliveryWatts", "Power Delivery (W)", CategoryFieldTypes.Number, true)],
+                [Field("ports", "Ports", "text", true), Field("powerDeliveryWatts", "Power Delivery (W)", "number", true)],
                 createdByUserId, now),
             BuildCategory("Headset", "HST", "Conference and call headsets", false,
-                [Field("noiseCancelling", "Noise Cancelling", CategoryFieldTypes.Boolean, true), Field("wireless", "Wireless", CategoryFieldTypes.Boolean, true)],
+                [Field("noiseCancelling", "Noise Cancelling", "boolean", true), Field("wireless", "Wireless", "boolean", true)],
                 createdByUserId, now),
             BuildCategory("Printer", "PRT", "Departmental printers and scanners", true,
-                [Field("printerType", "Printer Type", CategoryFieldTypes.Select, true, ["Laser", "Inkjet", "Thermal"]), Field("duplex", "Duplex", CategoryFieldTypes.Boolean, true)],
+                [Field("printerType", "Printer Type", "select", true, ["Laser", "Inkjet", "Thermal"]), Field("duplex", "Duplex", "boolean", true)],
                 createdByUserId, now),
             BuildCategory("Network Switch", "NSW", "Managed and unmanaged rack switches", true,
-                [Field("portCount", "Port Count", CategoryFieldTypes.Number, true), Field("managed", "Managed", CategoryFieldTypes.Boolean, true)],
+                [Field("portCount", "Port Count", "number", true), Field("managed", "Managed", "boolean", true)],
                 createdByUserId, now),
             BuildCategory("Server", "SRV", "On-premise rack and tower servers", true,
-                [Field("cpu", "CPU", CategoryFieldTypes.Text, true), Field("ram", "RAM", CategoryFieldTypes.Text, true), Field("storage", "Storage", CategoryFieldTypes.Text, true), Field("rackUnits", "Rack Units", CategoryFieldTypes.Number, false)],
+                [Field("cpu", "CPU", "text", true), Field("ram", "RAM", "text", true), Field("storage", "Storage", "text", true), Field("rackUnits", "Rack Units", "number", false)],
                 createdByUserId, now),
             BuildCategory("Chair", "CHR", "Ergonomic office seating", false,
-                [Field("material", "Material", CategoryFieldTypes.Text, true), Field("ergonomic", "Ergonomic", CategoryFieldTypes.Boolean, true)],
+                [Field("material", "Material", "text", true), Field("ergonomic", "Ergonomic", "boolean", true)],
                 createdByUserId, now),
             BuildCategory("Desk", "DSK", "Office and standing desks", false,
-                [Field("dimensions", "Dimensions", CategoryFieldTypes.Text, true), Field("standingAdjustable", "Height Adjustable", CategoryFieldTypes.Boolean, true)],
+                [Field("dimensions", "Dimensions", "text", true), Field("standingAdjustable", "Height Adjustable", "boolean", true)],
                 createdByUserId, now),
             BuildCategory("Cabinet", "CAB", "Storage and filing cabinets", false,
-                [Field("material", "Material", CategoryFieldTypes.Text, true), Field("lockable", "Lockable", CategoryFieldTypes.Boolean, true)],
+                [Field("material", "Material", "text", true), Field("lockable", "Lockable", "boolean", true)],
                 createdByUserId, now)
         };
 
@@ -236,9 +227,33 @@ public sealed class DbSeeder
         DateTime now,
         CancellationToken cancellationToken)
     {
+        var assets = BuildSampleAssets(categories, superAdmin.Id, now);
+        await _dbContext.Assets.AddRangeAsync(assets, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var createdHistory = assets.Select(a => new AssetHistory
+        {
+            AssetId = a.Id,
+            EventType = AssetHistoryEventType.Created,
+            Description = string.Format(AppMessages.HistoryAssetCreated, a.Name, a.AssetTag, superAdmin.FullName),
+            PerformedByUserId = superAdmin.Id,
+            EventOn = a.CreatedOn
+        }).ToList();
+
+        await _dbContext.AssetHistories.AddRangeAsync(createdHistory, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        await SeedAssignmentsAndWorkflowHistoryAsync(assets, employees, superAdmin, sampleAdmin, now, cancellationToken);
+    }
+
+    private static List<Asset> BuildSampleAssets(
+        Dictionary<string, Category> categories,
+        int createdByUserId,
+        DateTime now)
+    {
         var counters = new Dictionary<string, int>();
 
-        Asset BuildAsset(
+        Asset NewAsset(
             string catCode,
             string? serial,
             string name,
@@ -257,7 +272,7 @@ public sealed class DbSeeder
 
             return new Asset
             {
-                AssetTag = $"{AssetTagPrefixes.GlobalPrefix}{AssetTagPrefixes.Separator}{catCode}{AssetTagPrefixes.Separator}{seq.ToString(AssetTagPrefixes.SequenceFormat)}",
+                AssetTag = $"AST-{catCode}-{seq:D5}",
                 SerialNumber = serial,
                 Name = name,
                 Brand = brand,
@@ -271,150 +286,78 @@ public sealed class DbSeeder
                 CurrentCondition = condition,
                 SpecsJson = JsonSerializer.Serialize(specs, JsonOptions),
                 CreatedOn = now.AddDays(-purchasedDaysAgo),
-                CreatedByUserId = superAdmin.Id
+                CreatedByUserId = createdByUserId
             };
         }
 
-        // 30 realistic assets across categories
-        var assets = new List<Asset>
-        {
-            // Laptops (6)
-            BuildAsset("LAP", "SN-DL-XPS15-001", "Dell XPS 15 Workstation", "Dell", "XPS 15 9530", 1850m, 300, 14, "HQ Floor 3", AssetCondition.Good, new { ram = "32GB DDR5", processor = "Intel Core i7-13700H", storage = "1TB NVMe", os = "Windows 11 Pro" }),
-            BuildAsset("LAP", "SN-AP-MBP14-002", "MacBook Pro 14 M3", "Apple", "MacBook Pro 14", 2199m, 250, 22, "HQ Floor 3", AssetCondition.Good, new { ram = "18GB Unified", processor = "Apple M3 Pro", storage = "512GB SSD", os = "macOS Sequoia" }),
-            BuildAsset("LAP", "SN-LN-TPX1-003", "ThinkPad X1 Carbon Gen 11", "Lenovo", "ThinkPad X1 Carbon", 1650m, 400, -15, "HQ Floor 2", AssetCondition.Good, new { ram = "16GB LPDDR5", processor = "Intel Core i7-1365U", storage = "512GB NVMe", os = "Windows 11 Pro" }),
-            BuildAsset("LAP", "SN-HP-EL840-004", "HP EliteBook 840 G10", "HP", "EliteBook 840 G10", 1420m, 120, 240, "HQ Floor 2", AssetCondition.New, new { ram = "16GB DDR5", processor = "Intel Core i5-1345U", storage = "512GB NVMe", os = "Windows 11 Pro" }),
-            BuildAsset("LAP", "SN-DL-LAT54-005", "Dell Latitude 5440", "Dell", "Latitude 5440", 1290m, 210, 150, "IT Store", AssetCondition.MinorDamage, new { ram = "16GB DDR4", processor = "Intel Core i5-1335U", storage = "512GB SSD", os = "Windows 11 Pro" }),
-            BuildAsset("LAP", "SN-LN-T14-006", "Lenovo ThinkPad T14 Gen 2", "Lenovo", "ThinkPad T14", 1150m, 900, -180, "Archive Store", AssetCondition.NotWorking, new { ram = "16GB DDR4", processor = "AMD Ryzen 5 Pro", storage = "256GB SSD", os = "Ubuntu 22.04" }),
+        return
+        [
+            NewAsset("LAP", "SN-DL-XPS15-001", "Dell XPS 15 Workstation", "Dell", "XPS 15 9530", 1850m, 300, 14, "HQ Floor 3", AssetCondition.Good, new { ram = "32GB DDR5", processor = "Intel Core i7-13700H", storage = "1TB NVMe", os = "Windows 11 Pro" }),
+            NewAsset("LAP", "SN-AP-MBP14-002", "MacBook Pro 14 M3", "Apple", "MacBook Pro 14", 2199m, 250, 22, "HQ Floor 3", AssetCondition.Good, new { ram = "18GB Unified", processor = "Apple M3 Pro", storage = "512GB SSD", os = "macOS Sequoia" }),
+            NewAsset("LAP", "SN-LN-TPX1-003", "ThinkPad X1 Carbon Gen 11", "Lenovo", "ThinkPad X1 Carbon", 1650m, 400, -15, "HQ Floor 2", AssetCondition.Good, new { ram = "16GB LPDDR5", processor = "Intel Core i7-1365U", storage = "512GB NVMe", os = "Windows 11 Pro" }),
+            NewAsset("LAP", "SN-HP-EL840-004", "HP EliteBook 840 G10", "HP", "EliteBook 840 G10", 1420m, 120, 240, "HQ Floor 2", AssetCondition.New, new { ram = "16GB DDR5", processor = "Intel Core i5-1345U", storage = "512GB NVMe", os = "Windows 11 Pro" }),
+            NewAsset("LAP", "SN-DL-LAT54-005", "Dell Latitude 5440", "Dell", "Latitude 5440", 1290m, 210, 150, "IT Store", AssetCondition.MinorDamage, new { ram = "16GB DDR4", processor = "Intel Core i5-1335U", storage = "512GB SSD", os = "Windows 11 Pro" }),
+            NewAsset("LAP", "SN-LN-T14-006", "Lenovo ThinkPad T14 Gen 2", "Lenovo", "ThinkPad T14", 1150m, 900, -180, "Archive Store", AssetCondition.NotWorking, new { ram = "16GB DDR4", processor = "AMD Ryzen 5 Pro", storage = "256GB SSD", os = "Ubuntu 22.04" }),
+            NewAsset("DES", "SN-DL-OPT70-001", "Dell OptiPlex 7010 Tower", "Dell", "OptiPlex 7010", 980m, 180, 185, "HQ Floor 1", AssetCondition.Good, new { processor = "Intel Core i7-13700", ram = "32GB DDR4", storage = "1TB NVMe", os = "Windows 11 Pro" }),
+            NewAsset("DES", "SN-HP-Z2G9-002", "HP Z2 G9 Workstation", "HP", "Z2 Tower G9", 1740m, 95, 270, "IT Lab", AssetCondition.New, new { processor = "Intel Core i9-13900", ram = "64GB DDR5", storage = "2TB NVMe", os = "Ubuntu 24.04" }),
+            NewAsset("MON", "SN-DL-U2723-001", "Dell UltraSharp 27 4K", "Dell", "U2723QE", 580m, 200, 165, "HQ Floor 3", AssetCondition.Good, new { screenSize = "27 inch", resolution = "3840x2160", panelType = "IPS" }),
+            NewAsset("MON", "SN-LG-27GP-002", "LG UltraFine 27 QHD", "LG", "27QN880-B", 410m, 160, 25, "HQ Floor 2", AssetCondition.Good, new { screenSize = "27 inch", resolution = "2560x1440", panelType = "IPS" }),
+            NewAsset("MON", "SN-SM-S34-003", "Samsung 34 Curved Ultrawide", "Samsung", "ViewFinity S65UA", 620m, 140, 225, "HQ Floor 3", AssetCondition.Good, new { screenSize = "34 inch", resolution = "3440x1440", panelType = "VA" }),
+            NewAsset("MON", "SN-DL-P2422-004", "Dell P2422H Monitor", "Dell", "P2422H", 240m, 390, -25, "IT Store", AssetCondition.Damaged, new { screenSize = "24 inch", resolution = "1920x1080", panelType = "IPS" }),
+            NewAsset("KBD", null, "Logitech MX Keys S", "Logitech", "MX Keys S", 110m, 100, 265, "HQ Floor 3", AssetCondition.Good, new { layout = "Full-Size ANSI", wireless = true }),
+            NewAsset("KBD", null, "Keychron K2 Mechanical", "Keychron", "K2 V2", 95m, 80, 285, "IT Store", AssetCondition.New, new { layout = "75% Compact", wireless = true }),
+            NewAsset("MSE", null, "Logitech MX Master 3S", "Logitech", "MX Master 3S", 99m, 100, 265, "HQ Floor 3", AssetCondition.Good, new { dpi = 8000, wireless = true }),
+            NewAsset("MSE", null, "Dell Pro Wireless Mouse", "Dell", "MS5120W", 45m, 60, 305, "IT Store", AssetCondition.New, new { dpi = 1600, wireless = true }),
+            NewAsset("MOB", "IMEI-AP-IP15-001", "iPhone 15 Pro Corporate", "Apple", "iPhone 15 Pro", 1099m, 150, 215, "Sales Desk", AssetCondition.Good, new { os = "iOS", storage = "256GB" }),
+            NewAsset("MOB", "IMEI-SM-S24-002", "Samsung Galaxy S24", "Samsung", "Galaxy S24", 850m, 90, 275, "IT Store", AssetCondition.New, new { os = "Android", storage = "256GB" }),
+            NewAsset("DOC", "SN-DL-WD22-001", "Dell Thunderbolt Dock WD22TB4", "Dell", "WD22TB4", 290m, 175, 190, "HQ Floor 3", AssetCondition.Good, new { ports = "2x TB4, 3x USB-A, HDMI, DP, RJ45", powerDeliveryWatts = 130 }),
+            NewAsset("DOC", "SN-CAL-TS4-002", "CalDigit TS4 Thunderbolt Dock", "CalDigit", "TS4", 380m, 110, 255, "IT Store", AssetCondition.New, new { ports = "3x TB4, 5x USB-A, 2.5GbE, SD", powerDeliveryWatts = 98 }),
+            NewAsset("HST", null, "Jabra Evolve2 65 Headset", "Jabra", "Evolve2 65", 220m, 130, 10, "Support Bay", AssetCondition.Good, new { noiseCancelling = true, wireless = true }),
+            NewAsset("PRT", "SN-HP-LJ400-001", "HP LaserJet Pro MFP 4101fdw", "HP", "4101fdw", 460m, 260, 105, "HQ Floor 2 Print Bay", AssetCondition.Good, new { printerType = "Laser", duplex = true }),
+            NewAsset("NSW", "SN-CS-C9200-001", "Cisco Catalyst 9200L Switch", "Cisco", "C9200L-24P-4G", 2400m, 340, 25, "Server Room Rack A", AssetCondition.Good, new { portCount = 24, managed = true }),
+            NewAsset("SRV", "SN-DL-R750-001", "Dell PowerEdge R750 Rack Server", "Dell", "PowerEdge R750", 6500m, 350, 380, "Server Room Rack B", AssetCondition.Good, new { cpu = "2x Intel Xeon Silver 4314", ram = "128GB ECC", storage = "4TB NVMe RAID", rackUnits = 2 }),
+            NewAsset("SRV", "SN-HP-DL380-002", "HPE ProLiant DL380 Gen10", "HPE", "ProLiant DL380", 5400m, 410, 18, "Server Room Rack B", AssetCondition.MinorDamage, new { cpu = "2x Xeon Gold 5218", ram = "96GB ECC", storage = "6TB SAS", rackUnits = 2 }),
+            NewAsset("CHR", null, "Herman Miller Aeron Chair", "Herman Miller", "Aeron Size B", 1250m, 320, null, "HQ Floor 3", AssetCondition.Good, new { material = "Pellicle Mesh", ergonomic = true }),
+            NewAsset("CHR", null, "Steelcase Leap V2 Chair", "Steelcase", "Leap V2", 950m, 280, null, "HQ Floor 2", AssetCondition.Good, new { material = "Fabric & Polymer", ergonomic = true }),
+            NewAsset("DSK", null, "FlexiSpot E7 Standing Desk", "FlexiSpot", "E7 Pro", 640m, 240, null, "HQ Floor 3", AssetCondition.Good, new { dimensions = "160x80 cm", standingAdjustable = true }),
+            NewAsset("DSK", null, "IKEA Trotten Office Desk", "IKEA", "Trotten 160x80", 290m, 180, null, "HQ Floor 1", AssetCondition.New, new { dimensions = "160x80 cm", standingAdjustable = false }),
+            NewAsset("CAB", null, "Godrej 4-Drawer Steel Cabinet", "Godrej", "Storwel 4D", 310m, 300, null, "Finance Bay", AssetCondition.Good, new { material = "Powder-Coated Steel", lockable = true })
+        ];
+    }
 
-            // Desktops (2)
-            BuildAsset("DES", "SN-DL-OPT70-001", "Dell OptiPlex 7010 Tower", "Dell", "OptiPlex 7010", 980m, 180, 185, "HQ Floor 1", AssetCondition.Good, new { processor = "Intel Core i7-13700", ram = "32GB DDR4", storage = "1TB NVMe", os = "Windows 11 Pro" }),
-            BuildAsset("DES", "SN-HP-Z2G9-002", "HP Z2 G9 Workstation", "HP", "Z2 Tower G9", 1740m, 95, 270, "IT Lab", AssetCondition.New, new { processor = "Intel Core i9-13900", ram = "64GB DDR5", storage = "2TB NVMe", os = "Ubuntu 24.04" }),
+    private async Task SeedAssignmentsAndWorkflowHistoryAsync(
+        List<Asset> assets,
+        List<Employee> employees,
+        User superAdmin,
+        User sampleAdmin,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        var assignments = new List<AssetAssignment>();
 
-            // Monitors (4)
-            BuildAsset("MON", "SN-DL-U2723-001", "Dell UltraSharp 27 4K", "Dell", "U2723QE", 580m, 200, 165, "HQ Floor 3", AssetCondition.Good, new { screenSize = "27 inch", resolution = "3840x2160", panelType = "IPS" }),
-            BuildAsset("MON", "SN-LG-27GP-002", "LG UltraFine 27 QHD", "LG", "27QN880-B", 410m, 160, 25, "HQ Floor 2", AssetCondition.Good, new { screenSize = "27 inch", resolution = "2560x1440", panelType = "IPS" }),
-            BuildAsset("MON", "SN-SM-S34-003", "Samsung 34 Curved Ultrawide", "Samsung", "ViewFinity S65UA", 620m, 140, 225, "HQ Floor 3", AssetCondition.Good, new { screenSize = "34 inch", resolution = "3440x1440", panelType = "VA" }),
-            BuildAsset("MON", "SN-DL-P2422-004", "Dell P2422H Monitor", "Dell", "P2422H", 240m, 390, -25, "IT Store", AssetCondition.Damaged, new { screenSize = "24 inch", resolution = "1920x1080", panelType = "IPS" }),
+        var pastGood = CreateReturnedAssignment(assets[3].Id, employees[3].Id, sampleAdmin.Id, sampleAdmin.Id,
+            now.AddDays(-90), now.AddDays(-30), AssetCondition.New, AssetCondition.Good, false, null,
+            "Onboarding laptop issue", "Project rotation complete");
+        assignments.Add(pastGood);
 
-            // Keyboards & Mice (4)
-            BuildAsset("KBD", null, "Logitech MX Keys S", "Logitech", "MX Keys S", 110m, 100, 265, "HQ Floor 3", AssetCondition.Good, new { layout = "Full-Size ANSI", wireless = true }),
-            BuildAsset("KBD", null, "Keychron K2 Mechanical", "Keychron", "K2 V2", 95m, 80, 285, "IT Store", AssetCondition.New, new { layout = "75% Compact", wireless = true }),
-            BuildAsset("MSE", null, "Logitech MX Master 3S", "Logitech", "MX Master 3S", 99m, 100, 265, "HQ Floor 3", AssetCondition.Good, new { dpi = 8000, wireless = true }),
-            BuildAsset("MSE", null, "Dell Pro Wireless Mouse", "Dell", "MS5120W", 45m, 60, 305, "IT Store", AssetCondition.New, new { dpi = 1600, wireless = true }),
-
-            // Mobile Phones (2)
-            BuildAsset("MOB", "IMEI-AP-IP15-001", "iPhone 15 Pro Corporate", "Apple", "iPhone 15 Pro", 1099m, 150, 215, "Sales Desk", AssetCondition.Good, new { os = "iOS", storage = "256GB" }),
-            BuildAsset("MOB", "IMEI-SM-S24-002", "Samsung Galaxy S24", "Samsung", "Galaxy S24", 850m, 90, 275, "IT Store", AssetCondition.New, new { os = "Android", storage = "256GB" }),
-
-            // Docking Stations & Headsets (3)
-            BuildAsset("DOC", "SN-DL-WD22-001", "Dell Thunderbolt Dock WD22TB4", "Dell", "WD22TB4", 290m, 175, 190, "HQ Floor 3", AssetCondition.Good, new { ports = "2x TB4, 3x USB-A, HDMI, DP, RJ45", powerDeliveryWatts = 130 }),
-            BuildAsset("DOC", "SN-CAL-TS4-002", "CalDigit TS4 Thunderbolt Dock", "CalDigit", "TS4", 380m, 110, 255, "IT Store", AssetCondition.New, new { ports = "3x TB4, 5x USB-A, 2.5GbE, SD", powerDeliveryWatts = 98 }),
-            BuildAsset("HST", null, "Jabra Evolve2 65 Headset", "Jabra", "Evolve2 65", 220m, 130, 10, "Support Bay", AssetCondition.Good, new { noiseCancelling = true, wireless = true }),
-
-            // Printers, Network Switches, Servers (4)
-            BuildAsset("PRT", "SN-HP-LJ400-001", "HP LaserJet Pro MFP 4101fdw", "HP", "4101fdw", 460m, 260, 105, "HQ Floor 2 Print Bay", AssetCondition.Good, new { printerType = "Laser", duplex = true }),
-            BuildAsset("NSW", "SN-CS-C9200-001", "Cisco Catalyst 9200L Switch", "Cisco", "C9200L-24P-4G", 2400m, 340, 25, "Server Room Rack A", AssetCondition.Good, new { portCount = 24, managed = true }),
-            BuildAsset("SRV", "SN-DL-R750-001", "Dell PowerEdge R750 Rack Server", "Dell", "PowerEdge R750", 6500m, 350, 380, "Server Room Rack B", AssetCondition.Good, new { cpu = "2x Intel Xeon Silver 4314", ram = "128GB ECC", storage = "4TB NVMe RAID", rackUnits = 2 }),
-            BuildAsset("SRV", "SN-HP-DL380-002", "HPE ProLiant DL380 Gen10", "HPE", "ProLiant DL380", 5400m, 410, 18, "Server Room Rack B", AssetCondition.MinorDamage, new { cpu = "2x Xeon Gold 5218", ram = "96GB ECC", storage = "6TB SAS", rackUnits = 2 }),
-
-            // Furniture: Chairs, Desks, Cabinets (5)
-            BuildAsset("CHR", null, "Herman Miller Aeron Chair", "Herman Miller", "Aeron Size B", 1250m, 320, null, "HQ Floor 3", AssetCondition.Good, new { material = "Pellicle Mesh", ergonomic = true }),
-            BuildAsset("CHR", null, "Steelcase Leap V2 Chair", "Steelcase", "Leap V2", 950m, 280, null, "HQ Floor 2", AssetCondition.Good, new { material = "Fabric & Polymer", ergonomic = true }),
-            BuildAsset("DSK", null, "FlexiSpot E7 Standing Desk", "FlexiSpot", "E7 Pro", 640m, 240, null, "HQ Floor 3", AssetCondition.Good, new { dimensions = "160x80 cm", standingAdjustable = true }),
-            BuildAsset("DSK", null, "IKEA Trotten Office Desk", "IKEA", "Trotten 160x80", 290m, 180, null, "HQ Floor 1", AssetCondition.New, new { dimensions = "160x80 cm", standingAdjustable = false }),
-            BuildAsset("CAB", null, "Godrej 4-Drawer Steel Cabinet", "Godrej", "Storwel 4D", 310m, 300, null, "Finance Bay", AssetCondition.Good, new { material = "Powder-Coated Steel", lockable = true })
-        };
-
-        await _dbContext.Assets.AddRangeAsync(assets, cancellationToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-
-        // Initial Created history rows for all 30 assets
-        var historyRows = assets.Select(a => new AssetHistory
-        {
-            AssetId = a.Id,
-            EventType = AssetHistoryEventType.Created,
-            Description = string.Format(AppMessages.HistoryAssetCreated, a.Name, a.AssetTag, superAdmin.FullName),
-            PerformedByUserId = superAdmin.Id,
-            EventOn = a.CreatedOn
-        }).ToList();
-
-        await _dbContext.AssetHistories.AddRangeAsync(historyRows, cancellationToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-
-        // Create historical returned assignments (for 2 available assets) + active assignments + UnderRepair + Retired workflows
-        var assignmentsToInsert = new List<AssetAssignment>();
-
-        // Past returned assignment on asset[3] (HP EliteBook 840) - returned in Good condition
-        var pastGood = new AssetAssignment
-        {
-            AssetId = assets[3].Id,
-            EmployeeId = employees[3].Id,
-            AssignedByUserId = sampleAdmin.Id,
-            AssignedOn = now.AddDays(-90),
-            ConditionAtIssue = AssetCondition.New,
-            IssueRemarks = "Onboarding laptop issue",
-            ReturnedOn = now.AddDays(-30),
-            CollectedByUserId = sampleAdmin.Id,
-            ConditionAtReturn = AssetCondition.Good,
-            HasDamage = false,
-            ReturnRemarks = "Project rotation complete",
-            CreatedOn = now.AddDays(-90),
-            CreatedByUserId = sampleAdmin.Id
-        };
-        assignmentsToInsert.Add(pastGood);
-
-        // Damaged return leading to UnderRepair on asset[4] (Dell Latitude 5440)
-        var damagedLaptopReturn = new AssetAssignment
-        {
-            AssetId = assets[4].Id,
-            EmployeeId = employees[5].Id,
-            AssignedByUserId = sampleAdmin.Id,
-            AssignedOn = now.AddDays(-120),
-            ConditionAtIssue = AssetCondition.Good,
-            IssueRemarks = "Standard engineering issue",
-            ReturnedOn = now.AddDays(-7),
-            CollectedByUserId = sampleAdmin.Id,
-            ConditionAtReturn = AssetCondition.MinorDamage,
-            HasDamage = true,
-            DamageNotes = "Keyboard hinge loose and trackpad intermittent",
-            ReturnRemarks = "Sent to hardware bench for evaluation",
-            CreatedOn = now.AddDays(-120),
-            CreatedByUserId = sampleAdmin.Id
-        };
+        var damagedLaptop = CreateReturnedAssignment(assets[4].Id, employees[5].Id, sampleAdmin.Id, sampleAdmin.Id,
+            now.AddDays(-120), now.AddDays(-7), AssetCondition.Good, AssetCondition.MinorDamage, true,
+            "Keyboard hinge loose and trackpad intermittent", "Standard engineering issue", "Sent to hardware bench for evaluation");
         assets[4].Status = AssetStatus.UnderRepair;
         assets[4].CurrentCondition = AssetCondition.MinorDamage;
-        assignmentsToInsert.Add(damagedLaptopReturn);
+        assignments.Add(damagedLaptop);
 
-        // Damaged return leading to UnderRepair on asset[11] (Dell P2422H Monitor)
-        var damagedMonitorReturn = new AssetAssignment
-        {
-            AssetId = assets[11].Id,
-            EmployeeId = employees[17].Id,
-            AssignedByUserId = superAdmin.Id,
-            AssignedOn = now.AddDays(-180),
-            ConditionAtIssue = AssetCondition.Good,
-            IssueRemarks = "Support bay display",
-            ReturnedOn = now.AddDays(-3),
-            CollectedByUserId = sampleAdmin.Id,
-            ConditionAtReturn = AssetCondition.Damaged,
-            HasDamage = true,
-            DamageNotes = "Vertical display flicker on HDMI port",
-            ReturnRemarks = "Queued for panel replacement",
-            CreatedOn = now.AddDays(-180),
-            CreatedByUserId = superAdmin.Id
-        };
+        var damagedMonitor = CreateReturnedAssignment(assets[11].Id, employees[17].Id, superAdmin.Id, sampleAdmin.Id,
+            now.AddDays(-180), now.AddDays(-3), AssetCondition.Good, AssetCondition.Damaged, true,
+            "Vertical display flicker on HDMI port", "Support bay display", "Queued for panel replacement");
         assets[11].Status = AssetStatus.UnderRepair;
         assets[11].CurrentCondition = AssetCondition.Damaged;
-        assignmentsToInsert.Add(damagedMonitorReturn);
+        assignments.Add(damagedMonitor);
 
-        // Direct SentToRepair on asset[24] (HPE Server)
         assets[24].Status = AssetStatus.UnderRepair;
         assets[24].CurrentCondition = AssetCondition.MinorDamage;
-
-        // Retire 1 asset: asset[5] (ThinkPad T14 Gen 2)
         assets[5].Status = AssetStatus.Retired;
 
-        // Active assignments across Engineering, Sales, Finance, IT, HR, Support (10 active assignments)
         var activePairs = new (int AssetIdx, int EmpIdx, int DaysAgo, string Remarks)[]
         {
             (0, 0, 45, "Primary engineering workstation"),
@@ -432,7 +375,7 @@ public sealed class DbSeeder
             (27, 1, 35, "Standing desk setup")
         };
 
-        var activeAssignmentRecords = new List<AssetAssignment>();
+        var activeAssignments = new List<AssetAssignment>();
         foreach (var (assetIdx, empIdx, daysAgo, remarks) in activePairs)
         {
             var actor = daysAgo % 2 == 0 ? superAdmin : sampleAdmin;
@@ -448,21 +391,19 @@ public sealed class DbSeeder
                 CreatedByUserId = actor.Id
             };
             assets[assetIdx].Status = AssetStatus.Assigned;
-            assignmentsToInsert.Add(assignment);
-            activeAssignmentRecords.Add(assignment);
+            assignments.Add(assignment);
+            activeAssignments.Add(assignment);
         }
 
-        await _dbContext.AssetAssignments.AddRangeAsync(assignmentsToInsert, cancellationToken);
+        await _dbContext.AssetAssignments.AddRangeAsync(assignments, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        // Log matching history rows consistent with business rules
-        var extraHistory = new List<AssetHistory>();
+        var history = new List<AssetHistory>();
+        AddReturnCycleHistory(history, assets[3], employees[3], pastGood, sampleAdmin, sampleAdmin);
+        AddReturnCycleHistory(history, assets[4], employees[5], damagedLaptop, sampleAdmin, sampleAdmin);
+        AddReturnCycleHistory(history, assets[11], employees[17], damagedMonitor, superAdmin, sampleAdmin);
 
-        AddReturnCycleHistory(extraHistory, assets[3], employees[3], pastGood, sampleAdmin, sampleAdmin);
-        AddReturnCycleHistory(extraHistory, assets[4], employees[5], damagedLaptopReturn, sampleAdmin, sampleAdmin);
-        AddReturnCycleHistory(extraHistory, assets[11], employees[17], damagedMonitorReturn, superAdmin, sampleAdmin);
-
-        extraHistory.Add(new AssetHistory
+        history.Add(new AssetHistory
         {
             AssetId = assets[24].Id,
             EventType = AssetHistoryEventType.SentToRepair,
@@ -471,7 +412,7 @@ public sealed class DbSeeder
             EventOn = now.AddDays(-5)
         });
 
-        extraHistory.Add(new AssetHistory
+        history.Add(new AssetHistory
         {
             AssetId = assets[5].Id,
             EventType = AssetHistoryEventType.Retired,
@@ -480,13 +421,13 @@ public sealed class DbSeeder
             EventOn = now.AddDays(-14)
         });
 
-        foreach (var assignment in activeAssignmentRecords)
+        foreach (var assignment in activeAssignments)
         {
             var asset = assets.First(a => a.Id == assignment.AssetId);
             var emp = employees.First(e => e.Id == assignment.EmployeeId);
             var actor = assignment.AssignedByUserId == superAdmin.Id ? superAdmin : sampleAdmin;
 
-            extraHistory.Add(new AssetHistory
+            history.Add(new AssetHistory
             {
                 AssetId = asset.Id,
                 EventType = AssetHistoryEventType.Assigned,
@@ -498,8 +439,41 @@ public sealed class DbSeeder
             });
         }
 
-        await _dbContext.AssetHistories.AddRangeAsync(extraHistory, cancellationToken);
+        await _dbContext.AssetHistories.AddRangeAsync(history, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private static AssetAssignment CreateReturnedAssignment(
+        int assetId,
+        int employeeId,
+        int assignedByUserId,
+        int collectedByUserId,
+        DateTime assignedOn,
+        DateTime returnedOn,
+        AssetCondition issueCondition,
+        AssetCondition returnCondition,
+        bool hasDamage,
+        string? damageNotes,
+        string issueRemarks,
+        string returnRemarks)
+    {
+        return new AssetAssignment
+        {
+            AssetId = assetId,
+            EmployeeId = employeeId,
+            AssignedByUserId = assignedByUserId,
+            AssignedOn = assignedOn,
+            ConditionAtIssue = issueCondition,
+            IssueRemarks = issueRemarks,
+            ReturnedOn = returnedOn,
+            CollectedByUserId = collectedByUserId,
+            ConditionAtReturn = returnCondition,
+            HasDamage = hasDamage,
+            DamageNotes = damageNotes,
+            ReturnRemarks = returnRemarks,
+            CreatedOn = assignedOn,
+            CreatedByUserId = assignedByUserId
+        };
     }
 
     private static void AddReturnCycleHistory(
@@ -576,14 +550,7 @@ public sealed class DbSeeder
 
     private static object Field(string key, string label, string type, bool required, string[]? options = null)
     {
-        return new
-        {
-            key,
-            label,
-            type,
-            required,
-            options
-        };
+        return new { key, label, type, required, options };
     }
 
     #endregion

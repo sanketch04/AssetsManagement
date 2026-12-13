@@ -4,16 +4,10 @@ using AutoMapper;
 
 namespace Assets.Domain.Mappings;
 
-/// <summary>
-/// AutoMapper profile for asset assignment DTOs.
-/// </summary>
 public sealed class AssignmentProfile : Profile
 {
     #region Constructor
 
-    /// <summary>
-    /// Configures mappings for <see cref="AssetAssignment"/>.
-    /// </summary>
     public AssignmentProfile()
     {
         CreateMap<AssetAssignment, AssetAssignmentDto>()

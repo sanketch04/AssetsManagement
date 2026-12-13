@@ -6,9 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Assets.Infrastructure.Data;
 
-/// <summary>
-/// Entity Framework Core database context for the Asset Management System.
-/// </summary>
 public sealed class AssetsDbContext : DbContext
 {
     #region Fields
@@ -20,10 +17,10 @@ public sealed class AssetsDbContext : DbContext
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="AssetsDbContext"/>.
-    /// </summary>
-    public AssetsDbContext(DbContextOptions<AssetsDbContext> options,IClock clock,ICurrentUserService currentUserService)
+    public AssetsDbContext(
+        DbContextOptions<AssetsDbContext> options,
+        IClock clock,
+        ICurrentUserService currentUserService)
         : base(options)
     {
         _clock = clock;
@@ -50,14 +47,12 @@ public sealed class AssetsDbContext : DbContext
 
     #region Public Methods
 
-    /// <inheritdoc />
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         ApplyAuditAndImmutabilityRules();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
-    /// <inheritdoc />
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         ApplyAuditAndImmutabilityRules();
@@ -68,11 +63,119 @@ public sealed class AssetsDbContext : DbContext
 
     #region Private Methods
 
-    /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AssetsDbContext).Assembly);
+
+        #region User
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.ToTable("Users");
+            entity.HasKey(u => u.Id);
+            entity.Property(u => u.FullName).IsRequired().HasMaxLength(150);
+            entity.Property(u => u.Email).IsRequired().HasMaxLength(200);
+            entity.Property(u => u.PasswordHash).IsRequired().HasMaxLength(500);
+            entity.Property(u => u.Role).IsRequired().HasConversion<string>().HasMaxLength(32);
+            entity.Property(u => u.IsActive).IsRequired().HasDefaultValue(true);
+            entity.Property(u => u.IsDeleted).IsRequired().HasDefaultValue(false);
+        });
+
+        #endregion
+
+        #region Employee
+
+        modelBuilder.Entity<Employee>(entity =>
+        {
+            entity.ToTable("Employees");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.EmployeeCode).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.FullName).IsRequired().HasMaxLength(150);
+            entity.Property(e => e.Email).IsRequired().HasMaxLength(200);
+            entity.Property(e => e.Phone).HasMaxLength(30);
+            entity.Property(e => e.Department).IsRequired().HasMaxLength(150);
+            entity.Property(e => e.Designation).IsRequired().HasMaxLength(150);
+            entity.Property(e => e.IsActive).IsRequired().HasDefaultValue(true);
+            entity.Property(e => e.IsDeleted).IsRequired().HasDefaultValue(false);
+        });
+
+        #endregion
+
+        #region Category
+
+        modelBuilder.Entity<Category>(entity =>
+        {
+            entity.ToTable("Categories");
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Name).IsRequired().HasMaxLength(150);
+            entity.Property(c => c.Code).IsRequired().HasMaxLength(20);
+            entity.Property(c => c.Description).HasMaxLength(500);
+            entity.Property(c => c.RequiresSerialNumber).IsRequired();
+            entity.Property(c => c.FieldTemplateJson).IsRequired().HasDefaultValue("[]");
+            entity.Property(c => c.IsActive).IsRequired().HasDefaultValue(true);
+            entity.Property(c => c.IsDeleted).IsRequired().HasDefaultValue(false);
+        });
+
+        #endregion
+
+        #region Asset
+
+        modelBuilder.Entity<Asset>(entity =>
+        {
+            entity.ToTable("Assets");
+            entity.HasKey(a => a.Id);
+            entity.Property(a => a.AssetTag).IsRequired().HasMaxLength(50);
+            entity.Property(a => a.SerialNumber).HasMaxLength(100);
+            entity.Property(a => a.Name).IsRequired().HasMaxLength(150);
+            entity.Property(a => a.Brand).IsRequired().HasMaxLength(100);
+            entity.Property(a => a.Model).IsRequired().HasMaxLength(100);
+            entity.Property(a => a.PurchaseDate).IsRequired();
+            entity.Property(a => a.Cost).IsRequired().HasPrecision(18, 2);
+            entity.Property(a => a.Location).IsRequired().HasMaxLength(150);
+            entity.Property(a => a.Status).IsRequired().HasConversion<string>().HasMaxLength(32);
+            entity.Property(a => a.CurrentCondition).IsRequired().HasConversion<string>().HasMaxLength(32);
+            entity.Property(a => a.SpecsJson).IsRequired().HasDefaultValue("{}");
+            entity.Property(a => a.Notes).HasMaxLength(1000);
+            entity.Property(a => a.ImagePath).HasMaxLength(500);
+            entity.Property(a => a.RowVersion).IsRowVersion();
+            entity.Property(a => a.IsDeleted).IsRequired().HasDefaultValue(false);
+        });
+
+        #endregion
+
+        #region AssetAssignment
+
+        modelBuilder.Entity<AssetAssignment>(entity =>
+        {
+            entity.ToTable("AssetAssignments");
+            entity.HasKey(a => a.Id);
+            entity.Property(a => a.AssignedOn).IsRequired();
+            entity.Property(a => a.ConditionAtIssue).IsRequired().HasConversion<string>().HasMaxLength(32);
+            entity.Property(a => a.IssueRemarks).HasMaxLength(1000);
+            entity.Property(a => a.ConditionAtReturn).HasConversion<string>().HasMaxLength(32);
+            entity.Property(a => a.HasDamage).IsRequired().HasDefaultValue(false);
+            entity.Property(a => a.DamageNotes).HasMaxLength(1000);
+            entity.Property(a => a.ReturnRemarks).HasMaxLength(1000);
+            entity.Property(a => a.IsDeleted).IsRequired().HasDefaultValue(false);
+            entity.Ignore(a => a.IsActive);
+        });
+
+        #endregion
+
+        #region AssetHistory
+
+        modelBuilder.Entity<AssetHistory>(entity =>
+        {
+            entity.ToTable("AssetHistories");
+            entity.HasKey(h => h.Id);
+            entity.Property(h => h.EventType).IsRequired().HasConversion<string>().HasMaxLength(32);
+            entity.Property(h => h.Description).IsRequired().HasMaxLength(500);
+            entity.Property(h => h.EventOn).IsRequired();
+        });
+
+        #endregion
+
+        modelBuilder.ConfigureRelationshipsAndIndexes();
     }
 
     private void ApplyAuditAndImmutabilityRules()

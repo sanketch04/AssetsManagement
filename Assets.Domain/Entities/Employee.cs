@@ -1,8 +1,5 @@
 namespace Assets.Domain.Entities;
 
-/// <summary>
-/// Represents a company staff member who can be assigned assets (does not log into the system).
-/// </summary>
 public class Employee : BaseEntity
 {
     #region Properties

@@ -1,10 +1,5 @@
-using Assets.Common.Constants;
-
 namespace Assets.Domain.Entities;
 
-/// <summary>
-/// Represents an asset classification with tag prefix and dynamic specification schema.
-/// </summary>
 public class Category : BaseEntity
 {
     #region Properties
@@ -17,7 +12,7 @@ public class Category : BaseEntity
 
     public bool RequiresSerialNumber { get; set; }
 
-    public string FieldTemplateJson { get; set; } = JsonDefaults.EmptyArray;
+    public string FieldTemplateJson { get; set; } = "[]";
 
     public bool IsActive { get; set; } = true;
 

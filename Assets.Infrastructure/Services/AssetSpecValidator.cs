@@ -5,9 +5,6 @@ using Assets.Domain.Dtos.Categories;
 
 namespace Assets.Infrastructure.Services;
 
-/// <summary>
-/// Validates and parses asset specification JSON payloads against a category's field template.
-/// </summary>
 internal static class AssetSpecValidator
 {
     #region Fields
@@ -22,9 +19,6 @@ internal static class AssetSpecValidator
 
     #region Public Methods
 
-    /// <summary>
-    /// Validates <paramref name="specsJson"/> against <paramref name="fieldTemplateJson"/> and returns normalized JSON.
-    /// </summary>
     public static string ValidateAndNormalize(string specsJson, string fieldTemplateJson)
     {
         var templateFields = ParseTemplate(fieldTemplateJson);
@@ -62,9 +56,6 @@ internal static class AssetSpecValidator
         return JsonSerializer.Serialize(normalized, JsonOptions);
     }
 
-    /// <summary>
-    /// Parses a stored specs JSON object into a read-only dictionary for detail DTO responses.
-    /// </summary>
     public static IReadOnlyDictionary<string, object?> ParseToDictionary(string specsJson)
     {
         if (string.IsNullOrWhiteSpace(specsJson))
@@ -75,12 +66,9 @@ internal static class AssetSpecValidator
         try
         {
             var raw = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(specsJson, JsonOptions);
-            if (raw is null)
-            {
-                return new Dictionary<string, object?>();
-            }
-
-            return raw.ToDictionary(kvp => kvp.Key, kvp => ExtractTypedValue(kvp.Value));
+            return raw is null
+                ? new Dictionary<string, object?>()
+                : raw.ToDictionary(kvp => kvp.Key, kvp => ExtractTypedValue(kvp.Value));
         }
         catch (JsonException)
         {
@@ -104,7 +92,7 @@ internal static class AssetSpecValidator
 
     private static Dictionary<string, JsonElement> ParseSpecsObject(string specsJson)
     {
-        var payload = string.IsNullOrWhiteSpace(specsJson) ? JsonDefaults.EmptyObject : specsJson;
+        var payload = string.IsNullOrWhiteSpace(specsJson) ? "{}" : specsJson;
 
         try
         {
@@ -156,12 +144,12 @@ internal static class AssetSpecValidator
         var type = field.Type.Trim().ToLowerInvariant();
         var isValid = type switch
         {
-            CategoryFieldTypes.Text => element.ValueKind == JsonValueKind.String,
-            CategoryFieldTypes.Number => element.ValueKind == JsonValueKind.Number ||
+            "text" => element.ValueKind == JsonValueKind.String,
+            "number" => element.ValueKind == JsonValueKind.Number ||
                 (element.ValueKind == JsonValueKind.String && decimal.TryParse(element.GetString(), out _)),
-            CategoryFieldTypes.Boolean => element.ValueKind is JsonValueKind.True or JsonValueKind.False,
-            CategoryFieldTypes.Date => element.ValueKind == JsonValueKind.String && DateTime.TryParse(element.GetString(), out _),
-            CategoryFieldTypes.Select => element.ValueKind == JsonValueKind.String &&
+            "boolean" => element.ValueKind is JsonValueKind.True or JsonValueKind.False,
+            "date" => element.ValueKind == JsonValueKind.String && DateTime.TryParse(element.GetString(), out _),
+            "select" => element.ValueKind == JsonValueKind.String &&
                 field.Options is not null &&
                 field.Options.Any(opt => string.Equals(opt, element.GetString(), StringComparison.OrdinalIgnoreCase)),
             _ => false

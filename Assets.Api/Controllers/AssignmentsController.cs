@@ -7,9 +7,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Assets.Api.Controllers;
 
-/// <summary>
-/// Manages asset issue and collection/return workflows.
-/// </summary>
 [ApiController]
 [Route("api/assignments")]
 [Authorize(Roles = RoleNames.SuperAdminOrAdmin)]
@@ -23,9 +20,6 @@ public sealed class AssignmentsController : ControllerBase
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="AssignmentsController"/>.
-    /// </summary>
     public AssignmentsController(IAssignmentService assignmentService)
     {
         _assignmentService = assignmentService;
@@ -35,9 +29,7 @@ public sealed class AssignmentsController : ControllerBase
 
     #region GET Endpoints
 
-    /// <summary>
-    /// Returns a paginated, filtered list of asset assignments.
-    /// </summary>
+    /// <summary>Returns a paginated, filtered list of asset assignments.</summary>
     [HttpGet]
     public async Task<ActionResult<ApiResponse<PagedResult<AssetAssignmentDto>>>> GetAllAsync(
         [FromQuery] AssignmentFilterRequest filter,
@@ -51,9 +43,7 @@ public sealed class AssignmentsController : ControllerBase
 
     #region POST Endpoints
 
-    /// <summary>
-    /// Assigns an available asset to an active employee.
-    /// </summary>
+    /// <summary>Assigns an available asset to an active employee.</summary>
     [HttpPost("assign")]
     public async Task<ActionResult<ApiResponse<AssetAssignmentDto>>> AssignAsync(
         [FromBody] AssignAssetDto request,
@@ -63,9 +53,7 @@ public sealed class AssignmentsController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, ApiResponse<AssetAssignmentDto>.Ok(result, AppMessages.AssetAssigned));
     }
 
-    /// <summary>
-    /// Collects an active asset assignment and updates asset condition and status.
-    /// </summary>
+    /// <summary>Collects an active asset assignment and updates asset condition and status.</summary>
     [HttpPost("{id:int}/return")]
     public async Task<ActionResult<ApiResponse<AssetAssignmentDto>>> ReturnAsync(
         int id,

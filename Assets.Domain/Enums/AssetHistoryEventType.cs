@@ -1,8 +1,5 @@
 namespace Assets.Domain.Enums;
 
-/// <summary>
-/// Event categories recorded in the append-only asset audit timeline.
-/// </summary>
 public enum AssetHistoryEventType
 {
     Created = 1,

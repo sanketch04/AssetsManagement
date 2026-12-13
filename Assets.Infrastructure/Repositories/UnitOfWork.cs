@@ -4,9 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Assets.Infrastructure.Repositories;
 
-/// <summary>
-/// Coordinates repositories and atomic persistence for the Assets database context.
-/// </summary>
 public sealed class UnitOfWork : IUnitOfWork
 {
     #region Fields
@@ -17,9 +14,6 @@ public sealed class UnitOfWork : IUnitOfWork
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="UnitOfWork"/>.
-    /// </summary>
     public UnitOfWork(
         AssetsDbContext dbContext,
         IUserRepository users,
@@ -62,13 +56,11 @@ public sealed class UnitOfWork : IUnitOfWork
 
     #region Public Methods
 
-    /// <inheritdoc />
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         return _dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    /// <inheritdoc />
     public async Task ExecuteInTransactionAsync(
         Func<CancellationToken, Task> operation,
         CancellationToken cancellationToken = default)
@@ -90,7 +82,6 @@ public sealed class UnitOfWork : IUnitOfWork
         });
     }
 
-    /// <inheritdoc />
     public void ClearTracker()
     {
         _dbContext.ChangeTracker.Clear();

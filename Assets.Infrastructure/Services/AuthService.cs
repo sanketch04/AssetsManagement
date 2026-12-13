@@ -9,9 +9,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Assets.Infrastructure.Services;
 
-/// <summary>
-/// Implements authentication, credential verification, and current-user profile retrieval.
-/// </summary>
 public sealed class AuthService : IAuthService
 {
     #region Fields
@@ -27,9 +24,6 @@ public sealed class AuthService : IAuthService
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="AuthService"/>.
-    /// </summary>
     public AuthService(
         IUnitOfWork unitOfWork,
         IJwtTokenGenerator jwtTokenGenerator,
@@ -50,7 +44,6 @@ public sealed class AuthService : IAuthService
 
     #region Public Methods
 
-    /// <inheritdoc />
     public async Task<AuthResponseDto> LoginAsync(LoginRequestDto request, CancellationToken cancellationToken = default)
     {
         var user = await _unitOfWork.Users.GetByEmailForUpdateAsync(request.Email, cancellationToken);
@@ -76,7 +69,6 @@ public sealed class AuthService : IAuthService
         };
     }
 
-    /// <inheritdoc />
     public async Task<CurrentUserDto> GetCurrentUserAsync(CancellationToken cancellationToken = default)
     {
         var userId = _currentUserService.UserId

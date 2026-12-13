@@ -7,9 +7,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Assets.Api.Controllers;
 
-/// <summary>
-/// Handles authentication and current-user profile endpoints.
-/// </summary>
 [ApiController]
 [Route("api/auth")]
 public sealed class AuthController : ControllerBase
@@ -22,9 +19,6 @@ public sealed class AuthController : ControllerBase
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="AuthController"/>.
-    /// </summary>
     public AuthController(IAuthService authService)
     {
         _authService = authService;
@@ -34,9 +28,7 @@ public sealed class AuthController : ControllerBase
 
     #region GET Endpoints
 
-    /// <summary>
-    /// Returns the currently authenticated administrator's profile.
-    /// </summary>
+    /// <summary>Returns the currently authenticated administrator's profile.</summary>
     [HttpGet("me")]
     [Authorize(Roles = RoleNames.SuperAdminOrAdmin)]
     public async Task<ActionResult<ApiResponse<CurrentUserDto>>> MeAsync(CancellationToken cancellationToken)
@@ -49,9 +41,7 @@ public sealed class AuthController : ControllerBase
 
     #region POST Endpoints
 
-    /// <summary>
-    /// Authenticates an administrator account and issues a JWT bearer token.
-    /// </summary>
+    /// <summary>Authenticates an administrator account and issues a JWT bearer token.</summary>
     [HttpPost("login")]
     [AllowAnonymous]
     public async Task<ActionResult<ApiResponse<AuthResponseDto>>> LoginAsync(

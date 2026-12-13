@@ -1,8 +1,5 @@
 namespace Assets.Common.Constants;
 
-/// <summary>
-/// Centralizes user-facing messages, error messages, and audit timeline templates.
-/// </summary>
 public static class AppMessages
 {
     #region Fields
@@ -15,7 +12,6 @@ public static class AppMessages
     public const string OnlySuperAdminCanManageUsers = "Only SuperAdmin users can manage system user accounts.";
     public const string CannotCreateSuperAdmin = "SuperAdmin accounts cannot be created through the API.";
     public const string CannotDeactivateLastSuperAdmin = "The last active SuperAdmin account cannot be deactivated or demoted.";
-    public const string CannotChangeOwnRoleOrStatus = "You cannot deactivate or demote your own SuperAdmin account when it is the last active SuperAdmin.";
     public const string UserCreated = "User created successfully.";
     public const string UserUpdated = "User updated successfully.";
     public const string UserDeactivated = "User deactivated successfully.";
@@ -43,7 +39,7 @@ public static class AppMessages
     public const string EmployeeUpdated = "Employee updated successfully.";
     public const string EmployeeDeactivated = "Employee deactivated successfully.";
 
-    // Assets
+    // Assets & Images
     public const string AssetNotFound = "Asset was not found.";
     public const string AssetSerialRequired = "Serial number is required for this asset category.";
     public const string AssetSerialExists = "An active asset with this serial number already exists.";
@@ -65,6 +61,11 @@ public static class AppMessages
     public const string AssetRetired = "Asset retired successfully.";
     public const string AssetSentToRepair = "Asset sent to repair successfully.";
     public const string AssetMarkedRepaired = "Asset marked as repaired successfully.";
+    public const string ImageFileRequired = "Please select a non-empty image file.";
+    public const string ImageFileTooLarge = "Image size cannot exceed 2 MB.";
+    public const string ImageInvalidExtension = "Only .jpg, .jpeg, .png, and .webp image files are allowed.";
+    public const string AssetImageUploaded = "Asset image uploaded successfully.";
+    public const string AssetImageRemoved = "Asset image removed successfully.";
 
     // Assignments
     public const string AssignmentNotFound = "Assignment record was not found.";
@@ -93,6 +94,8 @@ public static class AppMessages
     // History Templates
     public const string HistoryAssetCreated = "Asset '{0}' ({1}) created by {2}.";
     public const string HistoryAssetUpdated = "Asset '{0}' ({1}) details updated by {2}.";
+    public const string HistoryImageUpdated = "Image updated for {0} ({1}) by {2}.";
+    public const string HistoryImageRemoved = "Image removed for {0} ({1}) by {2}.";
     public const string HistoryAssetAssigned = "Assigned to {0} ({1}) by {2}.";
     public const string HistoryAssetCollected = "Collected from {0} ({1}) by {2}, condition: {3}.";
     public const string HistoryDamageReported = "Damage reported during return by {0}: {1}";

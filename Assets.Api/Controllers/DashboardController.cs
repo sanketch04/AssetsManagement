@@ -7,9 +7,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Assets.Api.Controllers;
 
-/// <summary>
-/// Exposes aggregated dashboard analytics and status summaries.
-/// </summary>
 [ApiController]
 [Route("api/dashboard")]
 [Authorize(Roles = RoleNames.SuperAdminOrAdmin)]
@@ -23,9 +20,6 @@ public sealed class DashboardController : ControllerBase
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="DashboardController"/>.
-    /// </summary>
     public DashboardController(IDashboardService dashboardService)
     {
         _dashboardService = dashboardService;
@@ -35,9 +29,7 @@ public sealed class DashboardController : ControllerBase
 
     #region GET Endpoints
 
-    /// <summary>
-    /// Returns aggregated asset, warranty, department, and recent activity metrics.
-    /// </summary>
+    /// <summary>Returns aggregated asset, warranty, department, and recent activity metrics.</summary>
     [HttpGet("summary")]
     public async Task<ActionResult<ApiResponse<DashboardSummaryDto>>> GetSummaryAsync(CancellationToken cancellationToken)
     {

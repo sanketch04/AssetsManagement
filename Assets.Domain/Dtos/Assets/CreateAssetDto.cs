@@ -1,11 +1,7 @@
-using Assets.Common.Constants;
 using Assets.Domain.Enums;
 
 namespace Assets.Domain.Dtos.Assets;
 
-/// <summary>
-/// Request payload for registering a new asset.
-/// </summary>
 public sealed class CreateAssetDto
 {
     #region Properties
@@ -30,7 +26,7 @@ public sealed class CreateAssetDto
 
     public AssetCondition CurrentCondition { get; set; } = AssetCondition.New;
 
-    public string SpecsJson { get; set; } = JsonDefaults.EmptyObject;
+    public string SpecsJson { get; set; } = "{}";
 
     public string? Notes { get; set; }
 

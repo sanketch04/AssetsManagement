@@ -4,9 +4,6 @@ using Assets.Domain.Interfaces.Services;
 
 namespace Assets.Api.Services;
 
-/// <summary>
-/// Reads the authenticated user's identity and role from the current HTTP context claims.
-/// </summary>
 public sealed class CurrentUserService : ICurrentUserService
 {
     #region Fields
@@ -17,9 +14,6 @@ public sealed class CurrentUserService : ICurrentUserService
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="CurrentUserService"/>.
-    /// </summary>
     public CurrentUserService(IHttpContextAccessor httpContextAccessor)
     {
         _httpContextAccessor = httpContextAccessor;

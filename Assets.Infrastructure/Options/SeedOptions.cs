@@ -2,9 +2,6 @@ using Assets.Common.Constants;
 
 namespace Assets.Infrastructure.Options;
 
-/// <summary>
-/// Initial administrator credentials bound from the <c>Seed</c> configuration section.
-/// </summary>
 public sealed class SeedOptions
 {
     #region Fields

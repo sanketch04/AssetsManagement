@@ -166,6 +166,29 @@ Content-Type: application/json
   "notes": "Replaced USB-C daughterboard and cleaned chassis"
 }
 
-### 16. View executive dashboard summary
+### 16. Upload an image for the asset (replace ./sample-laptop.jpg with a local .jpg/.png/.webp file)
+# @name uploadImage
+POST {{baseUrl}}/api/assets/{{assetId}}/image
+Authorization: Bearer {{adminToken}}
+Content-Type: multipart/form-data; boundary=----AssetUploadBoundary
+
+------AssetUploadBoundary
+Content-Disposition: form-data; name="file"; filename="sample-laptop.jpg"
+Content-Type: image/jpeg
+
+< ./sample-laptop.jpg
+------AssetUploadBoundary--
+
+###
+@imagePath = {{uploadImage.response.body.data.imagePath}}
+
+### 17. Fetch the uploaded static image directly (no JWT required)
+GET {{baseUrl}}{{imagePath}}
+
+### 18. Remove the asset image
+DELETE {{baseUrl}}/api/assets/{{assetId}}/image
+Authorization: Bearer {{adminToken}}
+
+### 19. View executive dashboard summary
 GET {{baseUrl}}/api/dashboard/summary
 Authorization: Bearer {{adminToken}}

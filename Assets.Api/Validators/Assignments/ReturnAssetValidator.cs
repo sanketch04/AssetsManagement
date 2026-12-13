@@ -5,25 +5,18 @@ using FluentValidation;
 
 namespace Assets.Api.Validators.Assignments;
 
-/// <summary>
-/// Validates asset collection/return requests.
-/// </summary>
 public sealed class ReturnAssetValidator : AbstractValidator<ReturnAssetDto>
 {
     #region Constructor
 
-    /// <summary>
-    /// Configures validation rules for <see cref="ReturnAssetDto"/>.
-    /// </summary>
     public ReturnAssetValidator()
     {
-        RuleFor(x => x.ConditionAtReturn)
-            .IsInEnum();
+        RuleFor(x => x.ConditionAtReturn).IsInEnum();
 
         RuleFor(x => x.DamageNotes)
             .NotEmpty()
             .WithMessage(AppMessages.DamageNotesRequired)
-            .MaximumLength(DbSchemaConstants.NotesMaxLength)
+            .MaximumLength(1000)
             .When(x => x.HasDamage);
 
         RuleFor(x => x.ConditionAtReturn)
@@ -31,8 +24,7 @@ public sealed class ReturnAssetValidator : AbstractValidator<ReturnAssetDto>
             .WithMessage(AppMessages.DamagedConditionCannotBeGood)
             .When(x => x.HasDamage);
 
-        RuleFor(x => x.Remarks)
-            .MaximumLength(DbSchemaConstants.NotesMaxLength);
+        RuleFor(x => x.Remarks).MaximumLength(1000);
     }
 
     #endregion

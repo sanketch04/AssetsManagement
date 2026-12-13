@@ -8,16 +8,10 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Assets.Api.Extensions;
 
-/// <summary>
-/// Registers JWT bearer authentication and role-based authorization policies.
-/// </summary>
 public static class AuthenticationExtensions
 {
     #region Public Methods
 
-    /// <summary>
-    /// Configures JWT bearer authentication using settings from the <c>Jwt</c> section.
-    /// </summary>
     public static IServiceCollection AddJwtAuthentication(
         this IServiceCollection services,
         IConfiguration configuration)

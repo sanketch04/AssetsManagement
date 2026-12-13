@@ -2,9 +2,6 @@ using Assets.Domain.Enums;
 
 namespace Assets.Domain.Entities;
 
-/// <summary>
-/// Represents an authenticated system administrator account.
-/// </summary>
 public class User : BaseEntity
 {
     #region Properties

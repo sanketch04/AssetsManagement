@@ -11,16 +11,14 @@ using Microsoft.Extensions.Logging;
 
 namespace Assets.Infrastructure.Services;
 
-/// <summary>
-/// Manages asset categories and validates dynamic field templates.
-/// </summary>
 public sealed class CategoryService : ICategoryService
 {
     #region Fields
 
-    private readonly IUnitOfWork _unitOfWork;
-    private readonly IMapper _mapper;
-    private readonly ILogger<CategoryService> _logger;
+    private static readonly HashSet<string> ValidFieldTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "text", "number", "boolean", "select", "date"
+    };
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -28,13 +26,14 @@ public sealed class CategoryService : ICategoryService
         PropertyNameCaseInsensitive = true
     };
 
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IMapper _mapper;
+    private readonly ILogger<CategoryService> _logger;
+
     #endregion
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="CategoryService"/>.
-    /// </summary>
     public CategoryService(
         IUnitOfWork unitOfWork,
         IMapper mapper,
@@ -49,7 +48,6 @@ public sealed class CategoryService : ICategoryService
 
     #region Public Methods
 
-    /// <inheritdoc />
     public async Task<PagedResult<CategoryDto>> GetPagedAsync(
         PagedRequest request,
         bool? isActive,
@@ -61,7 +59,6 @@ public sealed class CategoryService : ICategoryService
         return new PagedResult<CategoryDto>(items, paged.TotalCount, paged.Page, paged.PageSize);
     }
 
-    /// <inheritdoc />
     public async Task<CategoryDto> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var category = await _unitOfWork.Categories.GetByIdAsync(id, cancellationToken)
@@ -70,7 +67,6 @@ public sealed class CategoryService : ICategoryService
         return MapCategoryWithFields(category);
     }
 
-    /// <inheritdoc />
     public async Task<IReadOnlyList<CategoryFieldDefinitionDto>> GetFieldTemplateAsync(
         int id,
         CancellationToken cancellationToken = default)
@@ -81,24 +77,14 @@ public sealed class CategoryService : ICategoryService
         return ParseAndValidateTemplate(category.FieldTemplateJson);
     }
 
-    /// <inheritdoc />
     public async Task<CategoryDto> CreateAsync(CreateCategoryDto request, CancellationToken cancellationToken = default)
     {
         var trimmedName = request.Name.Trim();
         var normalizedCode = request.Code.Trim().ToUpperInvariant();
 
-        if (await _unitOfWork.Categories.NameExistsAsync(trimmedName, null, cancellationToken))
-        {
-            throw new ConflictException(AppMessages.CategoryNameExists);
-        }
-
-        if (await _unitOfWork.Categories.CodeExistsAsync(normalizedCode, null, cancellationToken))
-        {
-            throw new ConflictException(AppMessages.CategoryCodeExists);
-        }
+        await EnsureUniqueNameAndCodeAsync(trimmedName, normalizedCode, null, cancellationToken);
 
         var fields = ParseAndValidateTemplate(request.FieldTemplateJson);
-
         var category = _mapper.Map<Category>(request);
         category.FieldTemplateJson = JsonSerializer.Serialize(fields, JsonOptions);
 
@@ -106,11 +92,9 @@ public sealed class CategoryService : ICategoryService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Category {CategoryId} ({CategoryCode}) created.", category.Id, category.Code);
-
         return MapCategoryWithFields(category);
     }
 
-    /// <inheritdoc />
     public async Task<CategoryDto> UpdateAsync(int id, UpdateCategoryDto request, CancellationToken cancellationToken = default)
     {
         var category = await _unitOfWork.Categories.GetByIdForUpdateAsync(id, cancellationToken)
@@ -119,16 +103,7 @@ public sealed class CategoryService : ICategoryService
         var trimmedName = request.Name.Trim();
         var normalizedCode = request.Code.Trim().ToUpperInvariant();
 
-        if (await _unitOfWork.Categories.NameExistsAsync(trimmedName, id, cancellationToken))
-        {
-            throw new ConflictException(AppMessages.CategoryNameExists);
-        }
-
-        if (await _unitOfWork.Categories.CodeExistsAsync(normalizedCode, id, cancellationToken))
-        {
-            throw new ConflictException(AppMessages.CategoryCodeExists);
-        }
-
+        await EnsureUniqueNameAndCodeAsync(trimmedName, normalizedCode, id, cancellationToken);
         var fields = ParseAndValidateTemplate(request.FieldTemplateJson);
 
         category.Name = trimmedName;
@@ -141,11 +116,9 @@ public sealed class CategoryService : ICategoryService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Category {CategoryId} ({CategoryCode}) updated.", category.Id, category.Code);
-
         return MapCategoryWithFields(category);
     }
 
-    /// <inheritdoc />
     public async Task DeactivateAsync(int id, CancellationToken cancellationToken = default)
     {
         var category = await _unitOfWork.Categories.GetByIdForUpdateAsync(id, cancellationToken)
@@ -160,6 +133,23 @@ public sealed class CategoryService : ICategoryService
     #endregion
 
     #region Private Methods
+
+    private async Task EnsureUniqueNameAndCodeAsync(
+        string name,
+        string code,
+        int? excludeId,
+        CancellationToken cancellationToken)
+    {
+        if (await _unitOfWork.Categories.NameExistsAsync(name, excludeId, cancellationToken))
+        {
+            throw new ConflictException(AppMessages.CategoryNameExists);
+        }
+
+        if (await _unitOfWork.Categories.CodeExistsAsync(code, excludeId, cancellationToken))
+        {
+            throw new ConflictException(AppMessages.CategoryCodeExists);
+        }
+    }
 
     private CategoryDto MapCategoryWithFields(Category category)
     {
@@ -189,51 +179,56 @@ public sealed class CategoryService : ICategoryService
             return [];
         }
 
-        List<CategoryFieldDefinitionDto>? fields;
+        var fields = DeserializeTemplate(json);
+        var seenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var field in fields)
+        {
+            ValidateSingleField(field, seenKeys);
+        }
+
+        return fields;
+    }
+
+    private static List<CategoryFieldDefinitionDto> DeserializeTemplate(string json)
+    {
         try
         {
-            fields = JsonSerializer.Deserialize<List<CategoryFieldDefinitionDto>>(json, JsonOptions);
+            return JsonSerializer.Deserialize<List<CategoryFieldDefinitionDto>>(json, JsonOptions)
+                ?? throw new BusinessRuleException(AppMessages.InvalidFieldTemplateJson);
         }
         catch (JsonException)
         {
             throw new BusinessRuleException(AppMessages.InvalidFieldTemplateJson);
         }
+    }
 
-        if (fields is null)
+    private static void ValidateSingleField(CategoryFieldDefinitionDto field, HashSet<string> seenKeys)
+    {
+        if (string.IsNullOrWhiteSpace(field.Key) || string.IsNullOrWhiteSpace(field.Label))
         {
             throw new BusinessRuleException(AppMessages.InvalidFieldTemplateJson);
         }
 
-        var seenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var field in fields)
+        field.Key = field.Key.Trim();
+        field.Label = field.Label.Trim();
+        field.Type = field.Type.Trim().ToLowerInvariant();
+
+        if (!seenKeys.Add(field.Key))
         {
-            if (string.IsNullOrWhiteSpace(field.Key) || string.IsNullOrWhiteSpace(field.Label))
-            {
-                throw new BusinessRuleException(AppMessages.InvalidFieldTemplateJson);
-            }
-
-            field.Key = field.Key.Trim();
-            field.Label = field.Label.Trim();
-            field.Type = field.Type.Trim().ToLowerInvariant();
-
-            if (!seenKeys.Add(field.Key))
-            {
-                throw new BusinessRuleException(AppMessages.DuplicateFieldKeyInTemplate);
-            }
-
-            if (!CategoryFieldTypes.All.Contains(field.Type))
-            {
-                throw new BusinessRuleException(AppMessages.InvalidFieldTypeInTemplate);
-            }
-
-            if (string.Equals(field.Type, CategoryFieldTypes.Select, StringComparison.OrdinalIgnoreCase) &&
-                (field.Options is null || field.Options.Count == 0))
-            {
-                throw new BusinessRuleException(AppMessages.InvalidFieldTemplateJson);
-            }
+            throw new BusinessRuleException(AppMessages.DuplicateFieldKeyInTemplate);
         }
 
-        return fields;
+        if (!ValidFieldTypes.Contains(field.Type))
+        {
+            throw new BusinessRuleException(AppMessages.InvalidFieldTypeInTemplate);
+        }
+
+        if (string.Equals(field.Type, "select", StringComparison.OrdinalIgnoreCase) &&
+            (field.Options is null || field.Options.Count == 0))
+        {
+            throw new BusinessRuleException(AppMessages.InvalidFieldTemplateJson);
+        }
     }
 
     #endregion

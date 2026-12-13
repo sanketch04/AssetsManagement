@@ -1,10 +1,5 @@
-using Assets.Common.Constants;
-
 namespace Assets.Domain.Dtos.Categories;
 
-/// <summary>
-/// Request payload for updating an existing asset category.
-/// </summary>
 public sealed class UpdateCategoryDto
 {
     #region Properties
@@ -17,7 +12,7 @@ public sealed class UpdateCategoryDto
 
     public bool RequiresSerialNumber { get; set; }
 
-    public string FieldTemplateJson { get; set; } = JsonDefaults.EmptyArray;
+    public string FieldTemplateJson { get; set; } = "[]";
 
     public bool IsActive { get; set; }
 

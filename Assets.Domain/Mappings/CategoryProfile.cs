@@ -4,16 +4,10 @@ using AutoMapper;
 
 namespace Assets.Domain.Mappings;
 
-/// <summary>
-/// AutoMapper profile for asset category DTOs.
-/// </summary>
 public sealed class CategoryProfile : Profile
 {
     #region Constructor
 
-    /// <summary>
-    /// Configures mappings for <see cref="Category"/>.
-    /// </summary>
     public CategoryProfile()
     {
         CreateMap<Category, CategoryDto>()

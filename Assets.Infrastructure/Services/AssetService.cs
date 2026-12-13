@@ -15,15 +15,17 @@ using Microsoft.Extensions.Logging;
 
 namespace Assets.Infrastructure.Services;
 
-/// <summary>
-/// Implements asset management lifecycle, concurrent-safe tag generation, spec validation, repair, and retirement.
-/// </summary>
 public sealed class AssetService : IAssetService
 {
     #region Fields
 
+    private const int MaxTagRetries = 3;
+    private const long MaxImageBytes = 2 * 1024 * 1024;
+    private static readonly string[] AllowedImageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
+
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IImageStorageService _imageStorageService;
     private readonly IClock _clock;
     private readonly IMapper _mapper;
     private readonly ILogger<AssetService> _logger;
@@ -32,18 +34,17 @@ public sealed class AssetService : IAssetService
 
     #region Constructor
 
-    /// <summary>
-    /// Initializes a new instance of <see cref="AssetService"/>.
-    /// </summary>
     public AssetService(
         IUnitOfWork unitOfWork,
         ICurrentUserService currentUserService,
+        IImageStorageService imageStorageService,
         IClock clock,
         IMapper mapper,
         ILogger<AssetService> logger)
     {
         _unitOfWork = unitOfWork;
         _currentUserService = currentUserService;
+        _imageStorageService = imageStorageService;
         _clock = clock;
         _mapper = mapper;
         _logger = logger;
@@ -53,7 +54,6 @@ public sealed class AssetService : IAssetService
 
     #region Public Methods
 
-    /// <inheritdoc />
     public Task<PagedResult<AssetListDto>> GetPagedAsync(
         AssetFilterRequest filter,
         CancellationToken cancellationToken = default)
@@ -61,7 +61,6 @@ public sealed class AssetService : IAssetService
         return _unitOfWork.Assets.GetPagedAsync(filter, cancellationToken);
     }
 
-    /// <inheritdoc />
     public async Task<AssetDetailDto> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var asset = await _unitOfWork.Assets.GetDetailByIdAsync(id, cancellationToken)
@@ -70,7 +69,6 @@ public sealed class AssetService : IAssetService
         return MapDetailDto(asset);
     }
 
-    /// <inheritdoc />
     public async Task<AssetDetailDto> CreateAsync(CreateAssetDto request, CancellationToken cancellationToken = default)
     {
         var category = await GetActiveCategoryAsync(request.CategoryId, cancellationToken);
@@ -78,10 +76,218 @@ public sealed class AssetService : IAssetService
 
         await ValidateSerialNumberAsync(serialNumber, category.RequiresSerialNumber, null, cancellationToken);
         var normalizedSpecs = AssetSpecValidator.ValidateAndNormalize(request.SpecsJson, category.FieldTemplateJson);
-
         var (actorId, actorName) = await GetActorInfoAsync(cancellationToken);
 
-        for (var attempt = 1; attempt <= DashboardConstants.MaxAssetTagGenerationRetries; attempt++)
+        var createdId = await InsertAssetWithRetryAsync(request, category, serialNumber, normalizedSpecs, actorId, actorName, cancellationToken);
+        return await GetByIdAsync(createdId, cancellationToken);
+    }
+
+    public async Task<AssetDetailDto> UpdateAsync(int id, UpdateAssetDto request, CancellationToken cancellationToken = default)
+    {
+        var asset = await _unitOfWork.Assets.GetWithCategoryForUpdateAsync(id, cancellationToken)
+            ?? throw new NotFoundException(AppMessages.AssetNotFound);
+
+        EnsureNotRetired(asset);
+
+        var targetCategory = await ResolveTargetCategoryAsync(asset, request.CategoryId, cancellationToken);
+        var serialNumber = NormalizeSerialNumber(request.SerialNumber);
+
+        await ValidateSerialNumberAsync(serialNumber, targetCategory.RequiresSerialNumber, id, cancellationToken);
+        var normalizedSpecs = AssetSpecValidator.ValidateAndNormalize(request.SpecsJson, targetCategory.FieldTemplateJson);
+        var (actorId, actorName) = await GetActorInfoAsync(cancellationToken);
+
+        ApplyUpdateFields(asset, request, targetCategory.Id, serialNumber, normalizedSpecs);
+        await SaveUpdateWithHistoryAsync(asset, actorId, actorName, cancellationToken);
+
+        _logger.LogInformation("Asset {AssetId} ({AssetTag}) updated by user {UserId}.", asset.Id, asset.AssetTag, actorId);
+        return await GetByIdAsync(asset.Id, cancellationToken);
+    }
+
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var asset = await _unitOfWork.Assets.GetByIdForUpdateAsync(id, cancellationToken)
+            ?? throw new NotFoundException(AppMessages.AssetNotFound);
+
+        if (asset.Status == AssetStatus.Assigned)
+        {
+            throw new BusinessRuleException(AppMessages.AssetAssignedCannotDelete);
+        }
+
+        _unitOfWork.Assets.SoftDelete(asset);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Asset {AssetId} ({AssetTag}) soft-deleted by user {UserId}.", asset.Id, asset.AssetTag, _currentUserService.UserId);
+    }
+
+    public async Task<AssetDetailDto> RetireAsync(int id, AssetRetireRequestDto request, CancellationToken cancellationToken = default)
+    {
+        var asset = await _unitOfWork.Assets.GetByIdForUpdateAsync(id, cancellationToken)
+            ?? throw new NotFoundException(AppMessages.AssetNotFound);
+
+        if (asset.Status == AssetStatus.Assigned)
+        {
+            throw new BusinessRuleException(AppMessages.AssetAssignedCannotRetire);
+        }
+
+        if (asset.Status == AssetStatus.Retired)
+        {
+            return await GetByIdAsync(asset.Id, cancellationToken);
+        }
+
+        var (actorId, actorName) = await GetActorInfoAsync(cancellationToken);
+        asset.Status = AssetStatus.Retired;
+
+        await AddHistoryAndSaveAsync(asset.Id, AssetHistoryEventType.Retired,
+            string.Format(AppMessages.HistoryAssetRetired, actorName, request.Reason.Trim()), actorId, cancellationToken);
+
+        _logger.LogInformation("Asset {AssetId} ({AssetTag}) retired by user {UserId}.", asset.Id, asset.AssetTag, actorId);
+        return await GetByIdAsync(asset.Id, cancellationToken);
+    }
+
+    public async Task<AssetDetailDto> SendToRepairAsync(int id, AssetSendToRepairDto request, CancellationToken cancellationToken = default)
+    {
+        var asset = await _unitOfWork.Assets.GetByIdForUpdateAsync(id, cancellationToken)
+            ?? throw new NotFoundException(AppMessages.AssetNotFound);
+
+        if (asset.Status != AssetStatus.Available)
+        {
+            throw new BusinessRuleException(AppMessages.AssetCannotSendToRepair);
+        }
+
+        var (actorId, actorName) = await GetActorInfoAsync(cancellationToken);
+        asset.Status = AssetStatus.UnderRepair;
+
+        await AddHistoryAndSaveAsync(asset.Id, AssetHistoryEventType.SentToRepair,
+            string.Format(AppMessages.HistorySentToRepair, actorName, request.Reason.Trim()), actorId, cancellationToken);
+
+        _logger.LogInformation("Asset {AssetId} ({AssetTag}) sent to repair by user {UserId}.", asset.Id, asset.AssetTag, actorId);
+        return await GetByIdAsync(asset.Id, cancellationToken);
+    }
+
+    public async Task<AssetDetailDto> MarkRepairedAsync(int id, AssetMarkRepairedDto request, CancellationToken cancellationToken = default)
+    {
+        var asset = await _unitOfWork.Assets.GetByIdForUpdateAsync(id, cancellationToken)
+            ?? throw new NotFoundException(AppMessages.AssetNotFound);
+
+        if (asset.Status != AssetStatus.UnderRepair)
+        {
+            throw new BusinessRuleException(AppMessages.AssetCannotMarkRepaired);
+        }
+
+        if (request.Condition is not (AssetCondition.New or AssetCondition.Good))
+        {
+            throw new BusinessRuleException(AppMessages.AssetRepairedConditionInvalid);
+        }
+
+        var (actorId, actorName) = await GetActorInfoAsync(cancellationToken);
+        asset.Status = AssetStatus.Available;
+        asset.CurrentCondition = request.Condition;
+
+        var notesText = string.IsNullOrWhiteSpace(request.Notes) ? AppMessages.HistoryNoRemarks : request.Notes.Trim();
+        await AddHistoryAndSaveAsync(asset.Id, AssetHistoryEventType.Repaired,
+            string.Format(AppMessages.HistoryMarkedRepaired, actorName, request.Condition, notesText), actorId, cancellationToken);
+
+        _logger.LogInformation("Asset {AssetId} ({AssetTag}) marked repaired by user {UserId}.", asset.Id, asset.AssetTag, actorId);
+        return await GetByIdAsync(asset.Id, cancellationToken);
+    }
+
+    public async Task<AssetDetailDto> UploadImageAsync(
+        int id,
+        Stream content,
+        string fileName,
+        long length,
+        CancellationToken cancellationToken = default)
+    {
+        var asset = await _unitOfWork.Assets.GetByIdForUpdateAsync(id, cancellationToken)
+            ?? throw new NotFoundException(AppMessages.AssetNotFound);
+
+        EnsureNotRetired(asset);
+        var extension = ValidateImageUpload(fileName, length);
+        var (actorId, actorName) = await GetActorInfoAsync(cancellationToken);
+
+        var oldImagePath = asset.ImagePath;
+        var newImagePath = await _imageStorageService.SaveAsync(content, extension, cancellationToken);
+
+        try
+        {
+            asset.ImagePath = newImagePath;
+            await AddHistoryAndSaveAsync(asset.Id, AssetHistoryEventType.Updated,
+                string.Format(AppMessages.HistoryImageUpdated, asset.Name, asset.AssetTag, actorName), actorId, cancellationToken);
+        }
+        catch
+        {
+            _imageStorageService.Delete(newImagePath);
+            throw;
+        }
+
+        // Delete the previous file only after the database update succeeds.
+        _imageStorageService.Delete(oldImagePath);
+        return await GetByIdAsync(asset.Id, cancellationToken);
+    }
+
+    public async Task<AssetDetailDto> RemoveImageAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var asset = await _unitOfWork.Assets.GetByIdForUpdateAsync(id, cancellationToken)
+            ?? throw new NotFoundException(AppMessages.AssetNotFound);
+
+        EnsureNotRetired(asset);
+
+        if (string.IsNullOrWhiteSpace(asset.ImagePath))
+        {
+            return await GetByIdAsync(asset.Id, cancellationToken);
+        }
+
+        var (actorId, actorName) = await GetActorInfoAsync(cancellationToken);
+        var oldImagePath = asset.ImagePath;
+        asset.ImagePath = null;
+
+        await AddHistoryAndSaveAsync(asset.Id, AssetHistoryEventType.Updated,
+            string.Format(AppMessages.HistoryImageRemoved, asset.Name, asset.AssetTag, actorName), actorId, cancellationToken);
+
+        _imageStorageService.Delete(oldImagePath);
+        return await GetByIdAsync(asset.Id, cancellationToken);
+    }
+
+    public async Task<PagedResult<AssetHistoryDto>> GetHistoryAsync(
+        int id,
+        PagedRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await _unitOfWork.Assets.ExistsAsync(a => a.Id == id, cancellationToken))
+        {
+            throw new NotFoundException(AppMessages.AssetNotFound);
+        }
+
+        return await _unitOfWork.AssetHistory.GetByAssetIdAsync(id, request, cancellationToken);
+    }
+
+    public async Task<PagedResult<AssetAssignmentDto>> GetAssignmentsAsync(
+        int id,
+        PagedRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await _unitOfWork.Assets.ExistsAsync(a => a.Id == id, cancellationToken))
+        {
+            throw new NotFoundException(AppMessages.AssetNotFound);
+        }
+
+        return await _unitOfWork.Assignments.GetByAssetIdAsync(id, request, cancellationToken);
+    }
+
+    #endregion
+
+    #region Private Methods
+
+    private async Task<int> InsertAssetWithRetryAsync(
+        CreateAssetDto request,
+        Category category,
+        string? serialNumber,
+        string normalizedSpecs,
+        int actorId,
+        string actorName,
+        CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; attempt <= MaxTagRetries; attempt++)
         {
             var asset = _mapper.Map<Asset>(request);
             asset.SerialNumber = serialNumber;
@@ -109,16 +315,11 @@ public sealed class AssetService : IAssetService
                     await _unitOfWork.SaveChangesAsync(ct);
                 }, cancellationToken);
 
-                _logger.LogInformation(
-                    "Asset {AssetId} ({AssetTag}) created in category {CategoryCode} by user {UserId}.",
-                    asset.Id,
-                    asset.AssetTag,
-                    category.Code,
-                    actorId);
-
-                return await GetByIdAsync(asset.Id, cancellationToken);
+                _logger.LogInformation("Asset {AssetId} ({AssetTag}) created in category {CategoryCode} by user {UserId}.",
+                    asset.Id, asset.AssetTag, category.Code, actorId);
+                return asset.Id;
             }
-            catch (DbUpdateException) when (attempt < DashboardConstants.MaxAssetTagGenerationRetries)
+            catch (DbUpdateException) when (attempt < MaxTagRetries)
             {
                 // Clear failed tracked entities and retry tag generation if a concurrent insert claimed the same tag.
                 _unitOfWork.ClearTracker();
@@ -129,34 +330,28 @@ public sealed class AssetService : IAssetService
         throw new ConflictException(AppMessages.ConcurrencyRetryExhausted);
     }
 
-    /// <inheritdoc />
-    public async Task<AssetDetailDto> UpdateAsync(int id, UpdateAssetDto request, CancellationToken cancellationToken = default)
+    private async Task<Category> ResolveTargetCategoryAsync(Asset asset, int requestedCategoryId, CancellationToken cancellationToken)
     {
-        var asset = await _unitOfWork.Assets.GetWithCategoryForUpdateAsync(id, cancellationToken)
-            ?? throw new NotFoundException(AppMessages.AssetNotFound);
-
-        if (asset.Status == AssetStatus.Retired)
+        if (requestedCategoryId == asset.CategoryId)
         {
-            throw new BusinessRuleException(AppMessages.AssetRetiredCannotEdit);
+            return asset.Category;
         }
 
-        var targetCategory = asset.Category;
-        if (request.CategoryId != asset.CategoryId)
+        if (await _unitOfWork.Assets.HasAnyAssignmentHistoryAsync(asset.Id, cancellationToken))
         {
-            if (await _unitOfWork.Assets.HasAnyAssignmentHistoryAsync(id, cancellationToken))
-            {
-                throw new BusinessRuleException(AppMessages.AssetCategoryLockedWithHistory);
-            }
-
-            targetCategory = await GetActiveCategoryAsync(request.CategoryId, cancellationToken);
+            throw new BusinessRuleException(AppMessages.AssetCategoryLockedWithHistory);
         }
 
-        var serialNumber = NormalizeSerialNumber(request.SerialNumber);
-        await ValidateSerialNumberAsync(serialNumber, targetCategory.RequiresSerialNumber, id, cancellationToken);
-        var normalizedSpecs = AssetSpecValidator.ValidateAndNormalize(request.SpecsJson, targetCategory.FieldTemplateJson);
+        return await GetActiveCategoryAsync(requestedCategoryId, cancellationToken);
+    }
 
-        var (actorId, actorName) = await GetActorInfoAsync(cancellationToken);
-
+    private static void ApplyUpdateFields(
+        Asset asset,
+        UpdateAssetDto request,
+        int targetCategoryId,
+        string? serialNumber,
+        string normalizedSpecs)
+    {
         if (request.RowVersion.Length > 0)
         {
             asset.RowVersion = request.RowVersion;
@@ -166,7 +361,7 @@ public sealed class AssetService : IAssetService
         asset.Name = request.Name.Trim();
         asset.Brand = request.Brand.Trim();
         asset.Model = request.Model.Trim();
-        asset.CategoryId = targetCategory.Id;
+        asset.CategoryId = targetCategoryId;
         asset.PurchaseDate = request.PurchaseDate;
         asset.Cost = request.Cost;
         asset.WarrantyExpiryDate = request.WarrantyExpiryDate;
@@ -174,200 +369,69 @@ public sealed class AssetService : IAssetService
         asset.CurrentCondition = request.CurrentCondition;
         asset.SpecsJson = normalizedSpecs;
         asset.Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
+    }
 
-        var history = new AssetHistory
-        {
-            AssetId = asset.Id,
-            EventType = AssetHistoryEventType.Updated,
-            Description = string.Format(AppMessages.HistoryAssetUpdated, asset.Name, asset.AssetTag, actorName),
-            PerformedByUserId = actorId,
-            EventOn = _clock.UtcNow
-        };
-
+    private async Task SaveUpdateWithHistoryAsync(Asset asset, int actorId, string actorName, CancellationToken cancellationToken)
+    {
         try
         {
-            await _unitOfWork.AssetHistory.AddAsync(history, cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await AddHistoryAndSaveAsync(asset.Id, AssetHistoryEventType.Updated,
+                string.Format(AppMessages.HistoryAssetUpdated, asset.Name, asset.AssetTag, actorName), actorId, cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
             throw new ConflictException(AppMessages.AssetConcurrencyConflict);
         }
-
-        _logger.LogInformation("Asset {AssetId} ({AssetTag}) updated by user {UserId}.", asset.Id, asset.AssetTag, actorId);
-
-        return await GetByIdAsync(asset.Id, cancellationToken);
     }
 
-    /// <inheritdoc />
-    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
+    private async Task AddHistoryAndSaveAsync(
+        int assetId,
+        AssetHistoryEventType eventType,
+        string description,
+        int actorId,
+        CancellationToken cancellationToken)
     {
-        var asset = await _unitOfWork.Assets.GetByIdForUpdateAsync(id, cancellationToken)
-            ?? throw new NotFoundException(AppMessages.AssetNotFound);
-
-        if (asset.Status == AssetStatus.Assigned)
+        var history = new AssetHistory
         {
-            throw new BusinessRuleException(AppMessages.AssetAssignedCannotDelete);
-        }
+            AssetId = assetId,
+            EventType = eventType,
+            Description = description,
+            PerformedByUserId = actorId,
+            EventOn = _clock.UtcNow
+        };
 
-        _unitOfWork.Assets.SoftDelete(asset);
+        await _unitOfWork.AssetHistory.AddAsync(history, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        _logger.LogInformation(
-            "Asset {AssetId} ({AssetTag}) soft-deleted by user {UserId}.",
-            asset.Id,
-            asset.AssetTag,
-            _currentUserService.UserId);
     }
 
-    /// <inheritdoc />
-    public async Task<AssetDetailDto> RetireAsync(
-        int id,
-        AssetRetireRequestDto request,
-        CancellationToken cancellationToken = default)
+    private static void EnsureNotRetired(Asset asset)
     {
-        var asset = await _unitOfWork.Assets.GetByIdForUpdateAsync(id, cancellationToken)
-            ?? throw new NotFoundException(AppMessages.AssetNotFound);
-
-        if (asset.Status == AssetStatus.Assigned)
-        {
-            throw new BusinessRuleException(AppMessages.AssetAssignedCannotRetire);
-        }
-
         if (asset.Status == AssetStatus.Retired)
         {
-            return await GetByIdAsync(asset.Id, cancellationToken);
+            throw new BusinessRuleException(AppMessages.AssetRetiredCannotEdit);
         }
-
-        var (actorId, actorName) = await GetActorInfoAsync(cancellationToken);
-
-        asset.Status = AssetStatus.Retired;
-
-        var history = new AssetHistory
-        {
-            AssetId = asset.Id,
-            EventType = AssetHistoryEventType.Retired,
-            Description = string.Format(AppMessages.HistoryAssetRetired, actorName, request.Reason.Trim()),
-            PerformedByUserId = actorId,
-            EventOn = _clock.UtcNow
-        };
-
-        await _unitOfWork.AssetHistory.AddAsync(history, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        _logger.LogInformation("Asset {AssetId} ({AssetTag}) retired by user {UserId}.", asset.Id, asset.AssetTag, actorId);
-
-        return await GetByIdAsync(asset.Id, cancellationToken);
     }
 
-    /// <inheritdoc />
-    public async Task<AssetDetailDto> SendToRepairAsync(
-        int id,
-        AssetSendToRepairDto request,
-        CancellationToken cancellationToken = default)
+    private static string ValidateImageUpload(string fileName, long length)
     {
-        var asset = await _unitOfWork.Assets.GetByIdForUpdateAsync(id, cancellationToken)
-            ?? throw new NotFoundException(AppMessages.AssetNotFound);
-
-        if (asset.Status != AssetStatus.Available)
+        if (length <= 0)
         {
-            throw new BusinessRuleException(AppMessages.AssetCannotSendToRepair);
+            throw new BusinessRuleException(AppMessages.ImageFileRequired);
         }
 
-        var (actorId, actorName) = await GetActorInfoAsync(cancellationToken);
-
-        asset.Status = AssetStatus.UnderRepair;
-
-        var history = new AssetHistory
+        if (length > MaxImageBytes)
         {
-            AssetId = asset.Id,
-            EventType = AssetHistoryEventType.SentToRepair,
-            Description = string.Format(AppMessages.HistorySentToRepair, actorName, request.Reason.Trim()),
-            PerformedByUserId = actorId,
-            EventOn = _clock.UtcNow
-        };
+            throw new BusinessRuleException(AppMessages.ImageFileTooLarge);
+        }
 
-        await _unitOfWork.AssetHistory.AddAsync(history, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        var extension = Path.GetExtension(fileName)?.Trim().ToLowerInvariant() ?? string.Empty;
+        if (!AllowedImageExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+        {
+            throw new BusinessRuleException(AppMessages.ImageInvalidExtension);
+        }
 
-        _logger.LogInformation("Asset {AssetId} ({AssetTag}) sent to repair by user {UserId}.", asset.Id, asset.AssetTag, actorId);
-
-        return await GetByIdAsync(asset.Id, cancellationToken);
+        return extension;
     }
-
-    /// <inheritdoc />
-    public async Task<AssetDetailDto> MarkRepairedAsync(
-        int id,
-        AssetMarkRepairedDto request,
-        CancellationToken cancellationToken = default)
-    {
-        var asset = await _unitOfWork.Assets.GetByIdForUpdateAsync(id, cancellationToken)
-            ?? throw new NotFoundException(AppMessages.AssetNotFound);
-
-        if (asset.Status != AssetStatus.UnderRepair)
-        {
-            throw new BusinessRuleException(AppMessages.AssetCannotMarkRepaired);
-        }
-
-        if (request.Condition is not (AssetCondition.New or AssetCondition.Good))
-        {
-            throw new BusinessRuleException(AppMessages.AssetRepairedConditionInvalid);
-        }
-
-        var (actorId, actorName) = await GetActorInfoAsync(cancellationToken);
-
-        asset.Status = AssetStatus.Available;
-        asset.CurrentCondition = request.Condition;
-
-        var notesText = string.IsNullOrWhiteSpace(request.Notes) ? AppMessages.HistoryNoRemarks : request.Notes.Trim();
-        var history = new AssetHistory
-        {
-            AssetId = asset.Id,
-            EventType = AssetHistoryEventType.Repaired,
-            Description = string.Format(AppMessages.HistoryMarkedRepaired, actorName, request.Condition, notesText),
-            PerformedByUserId = actorId,
-            EventOn = _clock.UtcNow
-        };
-
-        await _unitOfWork.AssetHistory.AddAsync(history, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        _logger.LogInformation("Asset {AssetId} ({AssetTag}) marked repaired by user {UserId}.", asset.Id, asset.AssetTag, actorId);
-
-        return await GetByIdAsync(asset.Id, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<PagedResult<AssetHistoryDto>> GetHistoryAsync(
-        int id,
-        PagedRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        if (!await _unitOfWork.Assets.ExistsAsync(a => a.Id == id, cancellationToken))
-        {
-            throw new NotFoundException(AppMessages.AssetNotFound);
-        }
-
-        return await _unitOfWork.AssetHistory.GetByAssetIdAsync(id, request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<PagedResult<AssetAssignmentDto>> GetAssignmentsAsync(
-        int id,
-        PagedRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        if (!await _unitOfWork.Assets.ExistsAsync(a => a.Id == id, cancellationToken))
-        {
-            throw new NotFoundException(AppMessages.AssetNotFound);
-        }
-
-        return await _unitOfWork.Assignments.GetByAssetIdAsync(id, request, cancellationToken);
-    }
-
-    #endregion
-
-    #region Private Methods
 
     private AssetDetailDto MapDetailDto(Asset asset)
     {

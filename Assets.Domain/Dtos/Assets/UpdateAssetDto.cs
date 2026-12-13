@@ -1,11 +1,7 @@
-using Assets.Common.Constants;
 using Assets.Domain.Enums;
 
 namespace Assets.Domain.Dtos.Assets;
 
-/// <summary>
-/// Request payload for updating an existing asset.
-/// </summary>
 public sealed class UpdateAssetDto
 {
     #region Properties
@@ -30,7 +26,7 @@ public sealed class UpdateAssetDto
 
     public AssetCondition CurrentCondition { get; set; }
 
-    public string SpecsJson { get; set; } = JsonDefaults.EmptyObject;
+    public string SpecsJson { get; set; } = "{}";
 
     public string? Notes { get; set; }
 
