@@ -1,0 +1,171 @@
+@baseUrl = http://localhost:5186
+
+### 0. Health Check
+GET {{baseUrl}}/health
+
+### 1. Login as SuperAdmin (seeded)
+# @name superAdminLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "superadmin@company.local",
+  "password": "SuperAdmin@123!"
+}
+
+###
+@superAdminToken = {{superAdminLogin.response.body.data.token}}
+
+### 2. Verify SuperAdmin profile
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{superAdminToken}}
+
+### 3. SuperAdmin creates a new Admin user
+# @name createAdmin
+POST {{baseUrl}}/api/users
+Authorization: Bearer {{superAdminToken}}
+Content-Type: application/json
+
+{
+  "fullName": "Vikram Admin",
+  "email": "vikram.admin@company.local",
+  "password": "Password@123!",
+  "role": "Admin"
+}
+
+###
+@createdAdminId = {{createAdmin.response.body.data.id}}
+
+### 4. Login as the newly created Admin
+# @name adminLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "vikram.admin@company.local",
+  "password": "Password@123!"
+}
+
+###
+@adminToken = {{adminLogin.response.body.data.token}}
+
+### 5. Confirm Admin gets 403 Forbidden when attempting to create a user
+POST {{baseUrl}}/api/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "fullName": "Unauthorized User",
+  "email": "blocked@company.local",
+  "password": "Password@123!",
+  "role": "Admin"
+}
+
+### 6. Confirm Admin gets 403 Forbidden when attempting to edit self
+PUT {{baseUrl}}/api/users/{{createdAdminId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "fullName": "Self Edit Attempt",
+  "role": "SuperAdmin",
+  "isActive": true
+}
+
+### 7. Admin fetches categories to find Laptop category ID and field template
+# @name listCategories
+GET {{baseUrl}}/api/categories?search=Laptop
+Authorization: Bearer {{adminToken}}
+
+###
+@laptopCategoryId = {{listCategories.response.body.data.items[0].id}}
+
+### 8. View Laptop field template
+GET {{baseUrl}}/api/categories/{{laptopCategoryId}}/field-template
+Authorization: Bearer {{adminToken}}
+
+### 9. Admin adds a new Laptop with valid specs matching template
+# @name createLaptop
+POST {{baseUrl}}/api/assets
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "serialNumber": "SN-DEMO-LAP-9001",
+  "name": "Dell Latitude 7450 Demo",
+  "brand": "Dell",
+  "model": "Latitude 7450",
+  "categoryId": {{laptopCategoryId}},
+  "purchaseDate": "2026-01-15T00:00:00Z",
+  "cost": 1599.00,
+  "warrantyExpiryDate": "2029-01-15T00:00:00Z",
+  "location": "HQ Floor 3",
+  "currentCondition": "New",
+  "specsJson": "{\"ram\":\"32GB DDR5\",\"processor\":\"Intel Core Ultra 7\",\"storage\":\"1TB NVMe\",\"os\":\"Windows 11 Pro\"}",
+  "notes": "Demo laptop added during walkthrough"
+}
+
+###
+@assetId = {{createLaptop.response.body.data.id}}
+
+### 10. Search active employee for assignment (autocomplete)
+# @name searchEmployee
+GET {{baseUrl}}/api/employees/search?q=Rahul
+Authorization: Bearer {{adminToken}}
+
+###
+@employeeId = {{searchEmployee.response.body.data[0].id}}
+
+### 11. Assign the new Laptop to Rahul
+# @name assignLaptop
+POST {{baseUrl}}/api/assignments/assign
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "assetId": {{assetId}},
+  "employeeId": {{employeeId}},
+  "conditionAtIssue": "New",
+  "remarks": "Issued for client prototype sprint"
+}
+
+###
+@assignmentId = {{assignLaptop.response.body.data.id}}
+
+### 12. View asset timeline after assignment
+GET {{baseUrl}}/api/assets/{{assetId}}/history
+Authorization: Bearer {{adminToken}}
+
+### 13. Collect Laptop with damage reported (status automatically becomes UnderRepair)
+POST {{baseUrl}}/api/assignments/{{assignmentId}}/return
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "conditionAtReturn": "MinorDamage",
+  "hasDamage": true,
+  "damageNotes": "Scratched top lid and faulty USB-C port",
+  "remarks": "Sent to IT repair bench"
+}
+
+### 14. Confirm asset status is now UnderRepair and timeline has Collected + DamageReported
+GET {{baseUrl}}/api/assets/{{assetId}}
+Authorization: Bearer {{adminToken}}
+
+###
+GET {{baseUrl}}/api/assets/{{assetId}}/history
+Authorization: Bearer {{adminToken}}
+
+### 15. Mark asset repaired (status returns to Available)
+POST {{baseUrl}}/api/assets/{{assetId}}/mark-repaired
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "condition": "Good",
+  "notes": "Replaced USB-C daughterboard and cleaned chassis"
+}
+
+### 16. View executive dashboard summary
+GET {{baseUrl}}/api/dashboard/summary
+Authorization: Bearer {{adminToken}}
