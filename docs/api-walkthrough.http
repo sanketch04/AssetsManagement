@@ -108,7 +108,11 @@ Content-Type: application/json
 ###
 @assetId = {{createLaptop.response.body.data.id}}
 
-### 10. Search active employee for assignment (autocomplete)
+### 10. Fetch employee dropdown or search active employee for assignment
+GET {{baseUrl}}/api/employees/dropdown
+Authorization: Bearer {{adminToken}}
+
+###
 # @name searchEmployee
 GET {{baseUrl}}/api/employees/search?q=Rahul
 Authorization: Bearer {{adminToken}}
@@ -131,6 +135,14 @@ Content-Type: application/json
 
 ###
 @assignmentId = {{assignLaptop.response.body.data.id}}
+
+### 11b. Filter assigned vs unassigned assets (shows currentHolder* fields)
+GET {{baseUrl}}/api/assets?isAssigned=true
+Authorization: Bearer {{adminToken}}
+
+###
+GET {{baseUrl}}/api/assets?isAssigned=false
+Authorization: Bearer {{adminToken}}
 
 ### 12. View asset timeline after assignment
 GET {{baseUrl}}/api/assets/{{assetId}}/history

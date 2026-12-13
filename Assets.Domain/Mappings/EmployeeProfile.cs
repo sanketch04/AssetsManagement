@@ -18,7 +18,6 @@ public sealed class EmployeeProfile : Profile
         CreateMap<Employee, EmployeeLookupDto>();
 
         CreateMap<CreateEmployeeDto, Employee>()
-            .ForMember(dest => dest.EmployeeCode, opt => opt.MapFrom(src => src.EmployeeCode.Trim().ToUpperInvariant()))
             .ForMember(dest => dest.FullName, opt => opt.MapFrom(src => src.FullName.Trim()))
             .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.Email.Trim().ToLowerInvariant()))
             .ForMember(dest => dest.IsActive, opt => opt.MapFrom(_ => true));

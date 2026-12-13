@@ -3,9 +3,6 @@ using Assets.Domain.Enums;
 
 namespace Assets.Domain.Dtos.Assets;
 
-/// <summary>
-/// Query parameters for filtering and paging assets.
-/// </summary>
 public sealed class AssetFilterRequest : PagedRequest
 {
     #region Properties
@@ -19,6 +16,8 @@ public sealed class AssetFilterRequest : PagedRequest
     public int? WarrantyExpiringInDays { get; set; }
 
     public int? AssignedEmployeeId { get; set; }
+
+    public bool? IsAssigned { get; set; }
 
     #endregion
 }

@@ -1,3 +1,5 @@
+using Assets.Domain.Enums;
+
 namespace Assets.Domain.Dtos.Assets;
 
 public sealed class AssetListDto
@@ -32,13 +34,17 @@ public sealed class AssetListDto
 
     public string? ImagePath { get; set; }
 
-    public Enums.AssetStatus Status { get; set; }
+    public AssetStatus Status { get; set; }
 
-    public Enums.AssetCondition CurrentCondition { get; set; }
+    public AssetCondition CurrentCondition { get; set; }
 
-    public int? AssignedToEmployeeId { get; set; }
+    public int? CurrentHolderEmployeeId { get; set; }
 
-    public string? AssignedToEmployeeName { get; set; }
+    public string? CurrentHolderName { get; set; }
+
+    public string? CurrentHolderEmployeeCode { get; set; }
+
+    public DateTime? CurrentHolderAssignedOn { get; set; }
 
     #endregion
 }

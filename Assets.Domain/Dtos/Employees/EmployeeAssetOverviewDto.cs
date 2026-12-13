@@ -1,13 +1,12 @@
 namespace Assets.Domain.Dtos.Employees;
 
-/// <summary>
-/// Employee profile alongside currently held and past assigned assets.
-/// </summary>
 public sealed class EmployeeAssetOverviewDto
 {
     #region Properties
 
     public EmployeeDto Employee { get; set; } = new();
+
+    public decimal TotalCurrentAssetsCost { get; set; }
 
     public IReadOnlyList<EmployeeAssetItemDto> CurrentlyHeld { get; set; } = [];
 

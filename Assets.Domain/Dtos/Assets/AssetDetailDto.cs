@@ -49,6 +49,14 @@ public sealed class AssetDetailDto
 
     public byte[] RowVersion { get; set; } = [];
 
+    public int? CurrentHolderEmployeeId { get; set; }
+
+    public string? CurrentHolderName { get; set; }
+
+    public string? CurrentHolderEmployeeCode { get; set; }
+
+    public DateTime? CurrentHolderAssignedOn { get; set; }
+
     public AssetAssignmentDto? CurrentAssignment { get; set; }
 
     public DateTime CreatedOn { get; set; }

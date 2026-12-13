@@ -1,8 +1,5 @@
 namespace Assets.Domain.Dtos.Dashboard;
 
-/// <summary>
-/// Asset status breakdown for a single category.
-/// </summary>
 public sealed class CategoryBreakdownItemDto
 {
     #region Properties
@@ -22,6 +19,8 @@ public sealed class CategoryBreakdownItemDto
     public int UnderRepair { get; set; }
 
     public int Retired { get; set; }
+
+    public decimal TotalCost { get; set; }
 
     #endregion
 }

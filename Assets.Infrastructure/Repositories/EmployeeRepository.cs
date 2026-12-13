@@ -103,15 +103,45 @@ public sealed class EmployeeRepository : GenericRepository<Employee>, IEmployeeR
             .ToListAsync(cancellationToken);
     }
 
-    public Task<bool> EmployeeCodeExistsAsync(
-        string employeeCode,
-        int? excludeId = null,
-        CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<EmployeeLookupDto>> GetActiveDropdownAsync(CancellationToken cancellationToken = default)
     {
-        var normalized = employeeCode.Trim().ToUpperInvariant();
-        return DbSet.AsNoTracking().AnyAsync(
-            e => e.EmployeeCode.ToUpper() == normalized && (!excludeId.HasValue || e.Id != excludeId.Value),
-            cancellationToken);
+        return await DbSet.AsNoTracking()
+            .Where(e => e.IsActive)
+            .OrderBy(e => e.FullName)
+            .Select(e => new EmployeeLookupDto
+            {
+                Id = e.Id,
+                EmployeeCode = e.EmployeeCode,
+                FullName = e.FullName,
+                Email = e.Email,
+                Department = e.Department,
+                Designation = e.Designation
+            })
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<string> GenerateNextEmployeeCodeAsync(CancellationToken cancellationToken = default)
+    {
+        const string prefix = "EMP-";
+
+        // Ignore soft-delete filters so deleted employee codes are never reused.
+        var existingCodes = await DbSet.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(e => e.EmployeeCode.StartsWith(prefix))
+            .Select(e => e.EmployeeCode)
+            .ToListAsync(cancellationToken);
+
+        var maxNumber = 0;
+        foreach (var code in existingCodes)
+        {
+            var suffix = code.Substring(prefix.Length);
+            if (int.TryParse(suffix, out var numericValue) && numericValue > maxNumber)
+            {
+                maxNumber = numericValue;
+            }
+        }
+
+        return $"{prefix}{maxNumber + 1}";
     }
 
     public Task<bool> EmailExistsAsync(string email, int? excludeId = null, CancellationToken cancellationToken = default)
@@ -144,7 +174,8 @@ public sealed class EmployeeRepository : GenericRepository<Employee>, IEmployeeR
 
         return sortBy?.Trim().ToLowerInvariant() switch
         {
-            "employeecode" => isAsc ? query.OrderBy(e => e.EmployeeCode) : query.OrderByDescending(e => e.EmployeeCode),
+            // Order by Id so numeric suffixes (EMP-2 before EMP-10) sort naturally.
+            "employeecode" => isAsc ? query.OrderBy(e => e.Id) : query.OrderByDescending(e => e.Id),
             "department" => isAsc ? query.OrderBy(e => e.Department) : query.OrderByDescending(e => e.Department),
             "email" => isAsc ? query.OrderBy(e => e.Email) : query.OrderByDescending(e => e.Email),
             "createdon" => isAsc ? query.OrderBy(e => e.CreatedOn) : query.OrderByDescending(e => e.CreatedOn),

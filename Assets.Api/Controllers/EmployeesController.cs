@@ -51,6 +51,15 @@ public sealed class EmployeesController : ControllerBase
         return Ok(ApiResponse<IReadOnlyList<EmployeeLookupDto>>.Ok(result));
     }
 
+    /// <summary>Returns all active employees ordered by full name for dropdown selection.</summary>
+    [HttpGet("dropdown")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<EmployeeLookupDto>>>> DropdownAsync(
+        CancellationToken cancellationToken)
+    {
+        var result = await _employeeService.GetActiveDropdownAsync(cancellationToken);
+        return Ok(ApiResponse<IReadOnlyList<EmployeeLookupDto>>.Ok(result));
+    }
+
     /// <summary>Retrieves an employee by ID.</summary>
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ApiResponse<EmployeeDto>>> GetByIdAsync(int id, CancellationToken cancellationToken)

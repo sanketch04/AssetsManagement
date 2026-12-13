@@ -15,7 +15,7 @@ public sealed class CreateAssetValidator : AbstractValidator<CreateAssetDto>
         RuleFor(x => x.Model).NotEmpty().MaximumLength(100);
         RuleFor(x => x.CategoryId).GreaterThan(0);
         RuleFor(x => x.PurchaseDate).NotEmpty();
-        RuleFor(x => x.Cost).GreaterThanOrEqualTo(0m).LessThanOrEqualTo(10_000_000m);
+        RuleFor(x => x.Cost).GreaterThan(0m).LessThanOrEqualTo(10_000_000m);
         RuleFor(x => x.Location).NotEmpty().MaximumLength(150);
         RuleFor(x => x.CurrentCondition).IsInEnum();
         RuleFor(x => x.Notes).MaximumLength(1000);

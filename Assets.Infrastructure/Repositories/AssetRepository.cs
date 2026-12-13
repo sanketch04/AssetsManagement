@@ -57,13 +57,21 @@ public sealed class AssetRepository : GenericRepository<Asset>, IAssetRepository
                 ImagePath = a.ImagePath,
                 Status = a.Status,
                 CurrentCondition = a.CurrentCondition,
-                AssignedToEmployeeId = a.Assignments
+                CurrentHolderEmployeeId = a.Assignments
                     .Where(asn => asn.ReturnedOn == null)
                     .Select(asn => (int?)asn.EmployeeId)
                     .FirstOrDefault(),
-                AssignedToEmployeeName = a.Assignments
+                CurrentHolderName = a.Assignments
                     .Where(asn => asn.ReturnedOn == null)
                     .Select(asn => asn.Employee.FullName)
+                    .FirstOrDefault(),
+                CurrentHolderEmployeeCode = a.Assignments
+                    .Where(asn => asn.ReturnedOn == null)
+                    .Select(asn => asn.Employee.EmployeeCode)
+                    .FirstOrDefault(),
+                CurrentHolderAssignedOn = a.Assignments
+                    .Where(asn => asn.ReturnedOn == null)
+                    .Select(asn => (DateTime?)asn.AssignedOn)
                     .FirstOrDefault()
             })
             .ToListAsync(cancellationToken);
@@ -152,6 +160,13 @@ public sealed class AssetRepository : GenericRepository<Asset>, IAssetRepository
         if (filter.Condition.HasValue)
         {
             query = query.Where(a => a.CurrentCondition == filter.Condition.Value);
+        }
+
+        if (filter.IsAssigned.HasValue)
+        {
+            query = filter.IsAssigned.Value
+                ? query.Where(a => a.Status == AssetStatus.Assigned && a.Assignments.Any(asn => asn.ReturnedOn == null))
+                : query.Where(a => a.Status != AssetStatus.Assigned && !a.Assignments.Any(asn => asn.ReturnedOn == null));
         }
 
         if (filter.WarrantyExpiringInDays.HasValue)

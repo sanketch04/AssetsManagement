@@ -16,6 +16,18 @@ public sealed class AssetProfile : Profile
             .ForMember(dest => dest.RequiresSerialNumber, opt => opt.MapFrom(src => src.Category.RequiresSerialNumber))
             .ForMember(dest => dest.Specs, opt => opt.Ignore())
             .ForMember(
+                dest => dest.CurrentHolderEmployeeId,
+                opt => opt.MapFrom(src => src.Assignments.Where(a => a.ReturnedOn == null).Select(a => (int?)a.EmployeeId).FirstOrDefault()))
+            .ForMember(
+                dest => dest.CurrentHolderName,
+                opt => opt.MapFrom(src => src.Assignments.Where(a => a.ReturnedOn == null).Select(a => a.Employee.FullName).FirstOrDefault()))
+            .ForMember(
+                dest => dest.CurrentHolderEmployeeCode,
+                opt => opt.MapFrom(src => src.Assignments.Where(a => a.ReturnedOn == null).Select(a => a.Employee.EmployeeCode).FirstOrDefault()))
+            .ForMember(
+                dest => dest.CurrentHolderAssignedOn,
+                opt => opt.MapFrom(src => src.Assignments.Where(a => a.ReturnedOn == null).Select(a => (DateTime?)a.AssignedOn).FirstOrDefault()))
+            .ForMember(
                 dest => dest.CurrentAssignment,
                 opt => opt.MapFrom(src => src.Assignments.FirstOrDefault(a => a.ReturnedOn == null)));
 

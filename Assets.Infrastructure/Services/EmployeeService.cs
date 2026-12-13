@@ -6,6 +6,7 @@ using Assets.Domain.Entities;
 using Assets.Domain.Interfaces.Repositories;
 using Assets.Domain.Interfaces.Services;
 using AutoMapper;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Assets.Infrastructure.Services;
@@ -15,6 +16,7 @@ public sealed class EmployeeService : IEmployeeService
     #region Fields
 
     private const int AutocompleteLimit = 10;
+    private const int MaxCodeRetries = 3;
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -54,6 +56,11 @@ public sealed class EmployeeService : IEmployeeService
         return _unitOfWork.Employees.SearchActiveAsync(query, AutocompleteLimit, cancellationToken);
     }
 
+    public Task<IReadOnlyList<EmployeeLookupDto>> GetActiveDropdownAsync(CancellationToken cancellationToken = default)
+    {
+        return _unitOfWork.Employees.GetActiveDropdownAsync(cancellationToken);
+    }
+
     public async Task<EmployeeDto> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var employee = await _unitOfWork.Employees.GetByIdAsync(id, cancellationToken)
@@ -79,6 +86,7 @@ public sealed class EmployeeService : IEmployeeService
         return new EmployeeAssetOverviewDto
         {
             Employee = employeeDto,
+            TotalCurrentAssetsCost = currentlyHeld.Sum(a => a.Cost),
             CurrentlyHeld = currentlyHeld,
             PastAssets = pastAssets
         };
@@ -86,21 +94,14 @@ public sealed class EmployeeService : IEmployeeService
 
     public async Task<EmployeeDto> CreateAsync(CreateEmployeeDto request, CancellationToken cancellationToken = default)
     {
-        var code = request.EmployeeCode.Trim().ToUpperInvariant();
         var email = request.Email.Trim().ToLowerInvariant();
+        if (await _unitOfWork.Employees.EmailExistsAsync(email, null, cancellationToken))
+        {
+            throw new ConflictException(AppMessages.EmployeeEmailExists);
+        }
 
-        await EnsureUniqueCodeAndEmailAsync(code, email, null, cancellationToken);
-
-        var employee = _mapper.Map<Employee>(request);
-        employee.Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
-        employee.Department = request.Department.Trim();
-        employee.Designation = request.Designation.Trim();
-
-        await _unitOfWork.Employees.AddAsync(employee, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        _logger.LogInformation("Employee {EmployeeId} ({EmployeeCode}) created.", employee.Id, employee.EmployeeCode);
-        return await BuildEmployeeDtoAsync(employee, cancellationToken);
+        var created = await InsertEmployeeWithRetryAsync(request, cancellationToken);
+        return await BuildEmployeeDtoAsync(created, cancellationToken);
     }
 
     public async Task<EmployeeDto> UpdateAsync(int id, UpdateEmployeeDto request, CancellationToken cancellationToken = default)
@@ -108,10 +109,11 @@ public sealed class EmployeeService : IEmployeeService
         var employee = await _unitOfWork.Employees.GetByIdForUpdateAsync(id, cancellationToken)
             ?? throw new NotFoundException(AppMessages.EmployeeNotFound);
 
-        var code = request.EmployeeCode.Trim().ToUpperInvariant();
         var email = request.Email.Trim().ToLowerInvariant();
-
-        await EnsureUniqueCodeAndEmailAsync(code, email, id, cancellationToken);
+        if (await _unitOfWork.Employees.EmailExistsAsync(email, id, cancellationToken))
+        {
+            throw new ConflictException(AppMessages.EmployeeEmailExists);
+        }
 
         if (!request.IsActive && employee.IsActive &&
             await _unitOfWork.Employees.HasActiveAssignmentsAsync(id, cancellationToken))
@@ -119,7 +121,6 @@ public sealed class EmployeeService : IEmployeeService
             throw new BusinessRuleException(AppMessages.CannotDeactivateEmployeeWithActiveAssets);
         }
 
-        employee.EmployeeCode = code;
         employee.FullName = request.FullName.Trim();
         employee.Email = email;
         employee.Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
@@ -153,21 +154,35 @@ public sealed class EmployeeService : IEmployeeService
 
     #region Private Methods
 
-    private async Task EnsureUniqueCodeAndEmailAsync(
-        string code,
-        string email,
-        int? excludeId,
+    private async Task<Employee> InsertEmployeeWithRetryAsync(
+        CreateEmployeeDto request,
         CancellationToken cancellationToken)
     {
-        if (await _unitOfWork.Employees.EmployeeCodeExistsAsync(code, excludeId, cancellationToken))
+        for (var attempt = 1; attempt <= MaxCodeRetries; attempt++)
         {
-            throw new ConflictException(AppMessages.EmployeeCodeExists);
+            var employee = _mapper.Map<Employee>(request);
+            employee.EmployeeCode = await _unitOfWork.Employees.GenerateNextEmployeeCodeAsync(cancellationToken);
+            employee.Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
+            employee.Department = request.Department.Trim();
+            employee.Designation = request.Designation.Trim();
+
+            try
+            {
+                await _unitOfWork.Employees.AddAsync(employee, cancellationToken);
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+                _logger.LogInformation("Employee {EmployeeId} ({EmployeeCode}) created.", employee.Id, employee.EmployeeCode);
+                return employee;
+            }
+            catch (DbUpdateException) when (attempt < MaxCodeRetries)
+            {
+                // Clear failed tracked entities and retry code generation if a concurrent insert claimed the same code.
+                _unitOfWork.ClearTracker();
+                _logger.LogWarning("Concurrent employee code collision on attempt {Attempt}.", attempt);
+            }
         }
 
-        if (await _unitOfWork.Employees.EmailExistsAsync(email, excludeId, cancellationToken))
-        {
-            throw new ConflictException(AppMessages.EmployeeEmailExists);
-        }
+        throw new ConflictException(AppMessages.EmployeeCodeRetryExhausted);
     }
 
     private async Task<EmployeeDto> BuildEmployeeDtoAsync(Employee employee, CancellationToken cancellationToken)
@@ -189,6 +204,7 @@ public sealed class EmployeeService : IEmployeeService
             Model = assignment.Asset.Model,
             CategoryName = assignment.Asset.Category.Name,
             SerialNumber = assignment.Asset.SerialNumber,
+            Cost = assignment.Asset.Cost,
             AssignedOn = assignment.AssignedOn,
             ReturnedOn = assignment.ReturnedOn,
             ConditionAtIssue = assignment.ConditionAtIssue,

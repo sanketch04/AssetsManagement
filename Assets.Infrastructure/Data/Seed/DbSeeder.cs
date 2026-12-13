@@ -178,26 +178,26 @@ public sealed class DbSeeder
     {
         var records = new (string Code, string Name, string Email, string Phone, string Dept, string Title)[]
         {
-            ("EMP-001", "Rahul Patil", "rahul.patil@company.local", "+91-9820100001", "Engineering", "Senior Software Engineer"),
-            ("EMP-002", "Ananya Sharma", "ananya.sharma@company.local", "+91-9820100002", "Engineering", "Tech Lead"),
-            ("EMP-003", "Vikram Desai", "vikram.desai@company.local", "+91-9820100003", "Engineering", "Backend Engineer"),
-            ("EMP-004", "Priya Nair", "priya.nair@company.local", "+91-9820100004", "Engineering", "QA Engineer"),
-            ("EMP-005", "Rohan Mehta", "rohan.mehta@company.local", "+91-9820100005", "Engineering", "DevOps Engineer"),
-            ("EMP-006", "Neha Joshi", "neha.joshi@company.local", "+91-9820100006", "Engineering", "Frontend Engineer"),
-            ("EMP-007", "Siddharth Rao", "siddharth.rao@company.local", "+91-9820100007", "IT", "Systems Administrator"),
-            ("EMP-008", "Kavita Iyer", "kavita.iyer@company.local", "+91-9820100008", "IT", "Network Engineer"),
-            ("EMP-009", "Arjun Verma", "arjun.verma@company.local", "+91-9820100009", "IT", "IT Support Specialist"),
-            ("EMP-010", "Meera Kapoor", "meera.kapoor@company.local", "+91-9820100010", "HR", "HR Manager"),
-            ("EMP-011", "Pooja Bansal", "pooja.bansal@company.local", "+91-9820100011", "HR", "Talent Acquisition Specialist"),
-            ("EMP-012", "Amitabh Kulkarni", "amitabh.kulkarni@company.local", "+91-9820100012", "Finance", "Finance Controller"),
-            ("EMP-013", "Divya Menon", "divya.menon@company.local", "+91-9820100013", "Finance", "Senior Accountant"),
-            ("EMP-014", "Karan Malhotra", "karan.malhotra@company.local", "+91-9820100014", "Finance", "Payroll Analyst"),
-            ("EMP-015", "Sonia Gupta", "sonia.gupta@company.local", "+91-9820100015", "Sales", "Enterprise Account Executive"),
-            ("EMP-016", "Nikhil Jain", "nikhil.jain@company.local", "+91-9820100016", "Sales", "Sales Manager"),
-            ("EMP-017", "Tanya Bhatia", "tanya.bhatia@company.local", "+91-9820100017", "Sales", "Business Development Lead"),
-            ("EMP-018", "Deepak Chawla", "deepak.chawla@company.local", "+91-9820100018", "Support", "Customer Support Lead"),
-            ("EMP-019", "Ritu Saxena", "ritu.saxena@company.local", "+91-9820100019", "Support", "Technical Support Engineer"),
-            ("EMP-020", "Manish Tiwari", "manish.tiwari@company.local", "+91-9820100020", "Support", "Support Specialist")
+            ("EMP-1", "Rahul Patil", "rahul.patil@company.local", "+91-9820100001", "Engineering", "Senior Software Engineer"),
+            ("EMP-2", "Ananya Sharma", "ananya.sharma@company.local", "+91-9820100002", "Engineering", "Tech Lead"),
+            ("EMP-3", "Vikram Desai", "vikram.desai@company.local", "+91-9820100003", "Engineering", "Backend Engineer"),
+            ("EMP-4", "Priya Nair", "priya.nair@company.local", "+91-9820100004", "Engineering", "QA Engineer"),
+            ("EMP-5", "Rohan Mehta", "rohan.mehta@company.local", "+91-9820100005", "Engineering", "DevOps Engineer"),
+            ("EMP-6", "Neha Joshi", "neha.joshi@company.local", "+91-9820100006", "Engineering", "Frontend Engineer"),
+            ("EMP-7", "Siddharth Rao", "siddharth.rao@company.local", "+91-9820100007", "IT", "Systems Administrator"),
+            ("EMP-8", "Kavita Iyer", "kavita.iyer@company.local", "+91-9820100008", "IT", "Network Engineer"),
+            ("EMP-9", "Arjun Verma", "arjun.verma@company.local", "+91-9820100009", "IT", "IT Support Specialist"),
+            ("EMP-10", "Meera Kapoor", "meera.kapoor@company.local", "+91-9820100010", "HR", "HR Manager"),
+            ("EMP-11", "Pooja Bansal", "pooja.bansal@company.local", "+91-9820100011", "HR", "Talent Acquisition Specialist"),
+            ("EMP-12", "Amitabh Kulkarni", "amitabh.kulkarni@company.local", "+91-9820100012", "Finance", "Finance Controller"),
+            ("EMP-13", "Divya Menon", "divya.menon@company.local", "+91-9820100013", "Finance", "Senior Accountant"),
+            ("EMP-14", "Karan Malhotra", "karan.malhotra@company.local", "+91-9820100014", "Finance", "Payroll Analyst"),
+            ("EMP-15", "Sonia Gupta", "sonia.gupta@company.local", "+91-9820100015", "Sales", "Enterprise Account Executive"),
+            ("EMP-16", "Nikhil Jain", "nikhil.jain@company.local", "+91-9820100016", "Sales", "Sales Manager"),
+            ("EMP-17", "Tanya Bhatia", "tanya.bhatia@company.local", "+91-9820100017", "Sales", "Business Development Lead"),
+            ("EMP-18", "Deepak Chawla", "deepak.chawla@company.local", "+91-9820100018", "Support", "Customer Support Lead"),
+            ("EMP-19", "Ritu Saxena", "ritu.saxena@company.local", "+91-9820100019", "Support", "Technical Support Engineer"),
+            ("EMP-20", "Manish Tiwari", "manish.tiwari@company.local", "+91-9820100020", "Support", "Support Specialist")
         };
 
         var employees = records.Select(r => new Employee

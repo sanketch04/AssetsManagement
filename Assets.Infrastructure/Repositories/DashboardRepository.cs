@@ -76,6 +76,18 @@ public sealed class DashboardRepository : IDashboardRepository
             EmployeesHoldingAssets = employeesHoldingAssets
         };
 
+        var costs = new DashboardCostDto
+        {
+            TotalCost = assetBuckets.Sum(b => b.TotalCost),
+            AssignedCost = assetBuckets.Where(b => b.Status == AssetStatus.Assigned).Sum(b => b.TotalCost),
+            AvailableCost = assetBuckets.Where(b => b.Status == AssetStatus.Available).Sum(b => b.TotalCost),
+            UnderRepairCost = assetBuckets.Where(b => b.Status == AssetStatus.UnderRepair).Sum(b => b.TotalCost),
+            RetiredCost = assetBuckets.Where(b => b.Status == AssetStatus.Retired).Sum(b => b.TotalCost),
+            DamagedAssetsCost = assetBuckets
+                .Where(b => b.CurrentCondition is AssetCondition.MinorDamage or AssetCondition.Damaged or AssetCondition.NotWorking)
+                .Sum(b => b.TotalCost)
+        };
+
         var assetsByStatus = Enum.GetValues<AssetStatus>()
             .Select(status => new ChartSliceDto
             {
@@ -92,17 +104,13 @@ public sealed class DashboardRepository : IDashboardRepository
             })
             .ToList();
 
-        var totalActiveValue = assetBuckets
-            .Where(b => b.Status != AssetStatus.Retired)
-            .Sum(b => b.TotalCost);
-
         return new DashboardSummaryDto
         {
             Totals = totals,
+            Costs = costs,
             CategoryBreakdown = categoryBreakdown,
             AssetsByStatus = assetsByStatus,
             AssetsByCategory = assetsByCategory,
-            TotalActiveAssetsPurchaseValue = totalActiveValue,
             WarrantyExpiringIn30DaysCount = warrantyStats.ExpiringCount,
             WarrantyExpiringSoon = warrantyStats.ExpiringSoon,
             WarrantyExpiredCount = warrantyStats.ExpiredCount,
@@ -131,7 +139,8 @@ public sealed class DashboardRepository : IDashboardRepository
                 Available = c.Assets.Count(a => a.Status == AssetStatus.Available),
                 InUse = c.Assets.Count(a => a.Status == AssetStatus.Assigned),
                 UnderRepair = c.Assets.Count(a => a.Status == AssetStatus.UnderRepair),
-                Retired = c.Assets.Count(a => a.Status == AssetStatus.Retired)
+                Retired = c.Assets.Count(a => a.Status == AssetStatus.Retired),
+                TotalCost = c.Assets.Sum(a => (decimal?)a.Cost) ?? 0m
             })
             .OrderByDescending(c => c.Total)
             .ThenBy(c => c.CategoryName)

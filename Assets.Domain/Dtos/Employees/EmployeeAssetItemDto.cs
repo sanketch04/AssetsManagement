@@ -2,9 +2,6 @@ using Assets.Domain.Enums;
 
 namespace Assets.Domain.Dtos.Employees;
 
-/// <summary>
-/// Summary of an asset assignment associated with an employee.
-/// </summary>
 public sealed class EmployeeAssetItemDto
 {
     #region Properties
@@ -24,6 +21,8 @@ public sealed class EmployeeAssetItemDto
     public string CategoryName { get; set; } = string.Empty;
 
     public string? SerialNumber { get; set; }
+
+    public decimal Cost { get; set; }
 
     public DateTime AssignedOn { get; set; }
 

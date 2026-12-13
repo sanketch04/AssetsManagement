@@ -1,13 +1,8 @@
 namespace Assets.Domain.Dtos.Employees;
 
-/// <summary>
-/// Request payload for updating an existing employee.
-/// </summary>
 public sealed class UpdateEmployeeDto
 {
     #region Properties
-
-    public string EmployeeCode { get; set; } = string.Empty;
 
     public string FullName { get; set; } = string.Empty;
 

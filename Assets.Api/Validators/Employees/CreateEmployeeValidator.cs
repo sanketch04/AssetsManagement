@@ -9,7 +9,6 @@ public sealed class CreateEmployeeValidator : AbstractValidator<CreateEmployeeDt
 
     public CreateEmployeeValidator()
     {
-        RuleFor(x => x.EmployeeCode).NotEmpty().MinimumLength(2).MaximumLength(50);
         RuleFor(x => x.FullName).NotEmpty().MinimumLength(2).MaximumLength(150);
         RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(200);
         RuleFor(x => x.Phone).MaximumLength(30);

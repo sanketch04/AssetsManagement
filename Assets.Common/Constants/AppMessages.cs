@@ -31,8 +31,8 @@ public static class AppMessages
 
     // Employees
     public const string EmployeeNotFound = "Employee was not found.";
-    public const string EmployeeCodeExists = "An employee with this employee code already exists.";
     public const string EmployeeEmailExists = "An employee with this email already exists.";
+    public const string EmployeeCodeRetryExhausted = "Could not generate a unique employee code due to concurrent requests. Please retry.";
     public const string EmployeeInactive = "Selected employee is inactive and cannot receive assets.";
     public const string CannotDeactivateEmployeeWithActiveAssets = "Cannot deactivate an employee who currently holds active assets.";
     public const string EmployeeCreated = "Employee created successfully.";
