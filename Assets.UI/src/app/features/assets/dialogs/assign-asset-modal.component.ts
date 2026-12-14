@@ -8,6 +8,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Loader2, LucideAngularModule } from 'lucide-angular';
@@ -182,15 +183,17 @@ export class AssignAssetModalComponent implements OnInit {
   constructor() {
     effect(() => {
       if (this.isOpen()) {
-        this.formError.set(null);
-        this.serverErrors.set({});
-        this.form.reset({
-          employeeId: null,
-          assignedOn: toLocalDateTimeInputValue(),
-          conditionAtIssue: this.asset().currentCondition,
-          remarks: '',
+        untracked(() => {
+          this.formError.set(null);
+          this.serverErrors.set({});
+          this.form.reset({
+            employeeId: null,
+            assignedOn: toLocalDateTimeInputValue(),
+            conditionAtIssue: this.asset().currentCondition,
+            remarks: '',
+          });
+          this.form.markAsPristine();
         });
-        this.form.markAsPristine();
       }
     });
   }

@@ -9,6 +9,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { ChevronDown, LucideAngularModule, Search, X } from 'lucide-angular';
@@ -173,7 +174,7 @@ export class SearchableSelectComponent<T = number> implements ControlValueAccess
 
   writeValue(value: T | null): void {
     this.selectedValue.set(value ?? null);
-    if (!this.isOpen()) {
+    if (!untracked(() => this.isOpen())) {
       this.searchQuery.set('');
     }
   }
