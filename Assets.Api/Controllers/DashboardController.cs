@@ -31,9 +31,11 @@ public sealed class DashboardController : ControllerBase
 
     /// <summary>Returns aggregated asset, warranty, department, and recent activity metrics.</summary>
     [HttpGet("summary")]
-    public async Task<ActionResult<ApiResponse<DashboardSummaryDto>>> GetSummaryAsync(CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResponse<DashboardSummaryDto>>> GetSummaryAsync(
+        [FromQuery] int? categoryId,
+        CancellationToken cancellationToken)
     {
-        var result = await _dashboardService.GetSummaryAsync(cancellationToken);
+        var result = await _dashboardService.GetSummaryAsync(categoryId, cancellationToken);
         return Ok(ApiResponse<DashboardSummaryDto>.Ok(result));
     }
 

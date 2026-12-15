@@ -1,24 +1,36 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import {
   AlertTriangle,
   Archive,
   Building2,
+  Check,
   CheckCircle2,
+  ChevronDown,
+  Filter,
   IndianRupee,
   LucideAngularModule,
   Package,
   Plus,
-  RefreshCw,
   ShieldAlert,
   UserCheck,
   Users,
   Wrench,
 } from 'lucide-angular';
 import { BaseChartDirective, provideCharts, withDefaultRegisterables } from 'ng2-charts';
+import { CategoriesApi } from '../../core/api/categories.api';
 import { DashboardApi } from '../../core/api/dashboard.api';
-import { DashboardSummaryDto } from '../../core/models';
+import { CategoryDto, DashboardSummaryDto } from '../../core/models';
 import { ConditionBadgeComponent } from '../../shared/components/condition-badge/condition-badge.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.component';
@@ -57,13 +69,19 @@ const STATUS_LABELS: Record<string, string> = {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [provideCharts(withDefaultRegisterables())],
+  host: {
+    '(document:click)': 'onDocumentClick($event)',
+    '(document:keydown.escape)': 'closeCategoryMenu()',
+  },
   templateUrl: './dashboard.component.html',
 })
 export class DashboardComponent implements OnInit {
   // #region Fields
 
-  protected readonly RefreshCw = RefreshCw;
   protected readonly Plus = Plus;
+  protected readonly Filter = Filter;
+  protected readonly ChevronDown = ChevronDown;
+  protected readonly Check = Check;
   protected readonly Package = Package;
   protected readonly UserCheck = UserCheck;
   protected readonly CheckCircle2 = CheckCircle2;
@@ -76,10 +94,24 @@ export class DashboardComponent implements OnInit {
   protected readonly Building2 = Building2;
 
   private readonly dashboardApi = inject(DashboardApi);
+  private readonly categoriesApi = inject(CategoriesApi);
 
+  private readonly categoryMenuContainer = viewChild<ElementRef<HTMLElement>>('categoryMenuContainer');
+
+  protected readonly categories = signal<CategoryDto[]>([]);
+  protected readonly selectedCategoryId = signal<number | null>(null);
+  protected readonly categoryMenuOpen = signal(false);
   protected readonly summary = signal<DashboardSummaryDto | null>(null);
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal<string | null>(null);
+
+  protected readonly selectedCategoryLabel = computed(() => {
+    const id = this.selectedCategoryId();
+    if (id === null) {
+      return 'All Assets';
+    }
+    return this.categories().find((c) => c.id === id)?.name ?? 'Laptop';
+  });
 
   protected readonly statusChartData = computed<ChartData<'doughnut'>>(() => {
     const slices = this.summary()?.assetsByStatus ?? [];
@@ -151,14 +183,14 @@ export class DashboardComponent implements OnInit {
   // #region Public Methods
 
   ngOnInit(): void {
-    this.loadSummary();
+    this.loadCategoriesAndSummary();
   }
 
   loadSummary(): void {
     this.loading.set(true);
     this.errorMessage.set(null);
 
-    this.dashboardApi.getSummary().subscribe({
+    this.dashboardApi.getSummary(this.selectedCategoryId()).subscribe({
       next: (data) => {
         this.summary.set(data);
         this.loading.set(false);
@@ -170,10 +202,72 @@ export class DashboardComponent implements OnInit {
     });
   }
 
+  protected toggleCategoryMenu(): void {
+    this.categoryMenuOpen.update((open) => !open);
+  }
+
+  protected closeCategoryMenu(): void {
+    this.categoryMenuOpen.set(false);
+  }
+
+  protected selectCategory(categoryId: number | null): void {
+    this.categoryMenuOpen.set(false);
+    if (this.selectedCategoryId() === categoryId) {
+      return;
+    }
+    this.selectedCategoryId.set(categoryId);
+    this.loadSummary();
+  }
+
+  protected onDocumentClick(event: MouseEvent): void {
+    if (!this.categoryMenuOpen()) {
+      return;
+    }
+    const container = this.categoryMenuContainer()?.nativeElement;
+    if (container && !container.contains(event.target as Node)) {
+      this.categoryMenuOpen.set(false);
+    }
+  }
+
+  protected assetQueryParams(extra?: Record<string, string | number>): Record<string, string | number> {
+    const categoryId = this.selectedCategoryId();
+    return {
+      ...(categoryId !== null ? { categoryId } : {}),
+      ...(extra ?? {}),
+    };
+  }
+
   protected departmentBarPercent(count: number): number {
     const depts = this.summary()?.topDepartments ?? [];
     const max = Math.max(...depts.map((d) => d.assetsInUseCount), 1);
     return Math.round((count / max) * 100);
+  }
+
+  // #endregion
+
+  // #region Private Methods
+
+  private loadCategoriesAndSummary(): void {
+    this.loading.set(true);
+    this.errorMessage.set(null);
+
+    this.categoriesApi
+      .getPaged({ page: 1, pageSize: 100, isActive: true, sortBy: 'name', sortDirection: 'asc' })
+      .subscribe({
+        next: (res) => {
+          this.categories.set(res.items);
+          const laptop =
+            res.items.find(
+              (c) => c.code.toUpperCase() === 'LAP' || c.name.trim().toLowerCase() === 'laptop',
+            ) ?? res.items.find((c) => c.name.toLowerCase().includes('laptop'));
+          this.selectedCategoryId.set(laptop ? laptop.id : null);
+          this.loadSummary();
+        },
+        error: () => {
+          this.selectedCategoryId.set(null);
+          this.loadSummary();
+        },
+      });
   }
 
   // #endregion
