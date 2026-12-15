@@ -169,6 +169,14 @@ public sealed class AssetRepository : GenericRepository<Asset>, IAssetRepository
                 : query.Where(a => a.Status != AssetStatus.Assigned && !a.Assignments.Any(asn => asn.ReturnedOn == null));
         }
 
+        if (filter.IsDamaged == true)
+        {
+            query = query.Where(a =>
+                a.CurrentCondition == AssetCondition.MinorDamage ||
+                a.CurrentCondition == AssetCondition.Damaged ||
+                a.CurrentCondition == AssetCondition.NotWorking);
+        }
+
         if (filter.WarrantyExpiringInDays.HasValue)
         {
             var today = _clock.UtcNow.Date;

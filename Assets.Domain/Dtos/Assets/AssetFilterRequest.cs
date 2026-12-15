@@ -19,5 +19,7 @@ public sealed class AssetFilterRequest : PagedRequest
 
     public bool? IsAssigned { get; set; }
 
+    public bool? IsDamaged { get; set; }
+
     #endregion
 }

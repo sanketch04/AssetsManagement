@@ -150,45 +150,46 @@
           <p class="mt-2 text-2xl font-semibold text-emerald-700 tabular-nums">{{ data.totals.availableAssets }}</p>
         </a>
 
-        <a
-          routerLink="/assets"
-          [queryParams]="assetQueryParams({ status: 'UnderRepair' })"
-          class="group rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-colors hover:border-amber-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        <button
+          type="button"
+          (click)="openDetailsModal('UNDER_REPAIR')"
+          class="group w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-4 text-left shadow-xs transition-colors hover:border-amber-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
           <div class="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Under repair</span>
             <lucide-icon [img]="Wrench" class="h-4 w-4 text-amber-500" />
           </div>
           <p class="mt-2 text-2xl font-semibold text-amber-700 tabular-nums">{{ data.totals.underRepairAssets }}</p>
-        </a>
+        </button>
 
-        <a
-          routerLink="/assets"
-          [queryParams]="assetQueryParams({ condition: 'Damaged' })"
-          class="group rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-colors hover:border-orange-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        <button
+          type="button"
+          (click)="openDetailsModal('DAMAGED')"
+          class="group w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-4 text-left shadow-xs transition-colors hover:border-orange-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
           <div class="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Damaged</span>
             <lucide-icon [img]="AlertTriangle" class="h-4 w-4 text-orange-500" />
           </div>
           <p class="mt-2 text-2xl font-semibold text-orange-700 tabular-nums">{{ data.totals.damagedAssets }}</p>
-        </a>
+        </button>
 
-        <a
-          routerLink="/assets"
-          [queryParams]="assetQueryParams({ status: 'Retired' })"
-          class="group rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-colors hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        <button
+          type="button"
+          (click)="openDetailsModal('RETIRED')"
+          class="group w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-4 text-left shadow-xs transition-colors hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
           <div class="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Retired</span>
             <lucide-icon [img]="Archive" class="h-4 w-4 text-slate-400" />
           </div>
           <p class="mt-2 text-2xl font-semibold text-slate-700 tabular-nums">{{ data.totals.retiredAssets }}</p>
-        </a>
+        </button>
 
-        <a
-          routerLink="/employees"
-          class="group rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-colors hover:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        <button
+          type="button"
+          (click)="openDetailsModal('EMPLOYEES_HOLDING')"
+          class="group w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-4 text-left shadow-xs transition-colors hover:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
           <div class="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Employees holding</span>
@@ -198,7 +199,7 @@
             {{ data.totals.employeesHoldingAssets }}
             <span class="text-sm font-normal text-slate-500">/ {{ data.totals.totalEmployees }}</span>
           </p>
-        </a>
+        </button>
       </div>
     </section>
 
@@ -343,4 +344,14 @@
   [isOpen]="addModalOpen()"
   (closed)="addModalOpen.set(false)"
   (completed)="onAssetCreated()"
+/>
+
+<app-dashboard-details-dialog
+  [isOpen]="detailsModalOpen()"
+  [kind]="detailsKind()"
+  [categoryId]="selectedCategoryId()"
+  [categoryLabel]="selectedCategoryLabel()"
+  [cardCount]="detailsCardCount()"
+  [totalEmployees]="summary()?.totals?.totalEmployees ?? 0"
+  (closed)="closeDetailsModal()"
 />
