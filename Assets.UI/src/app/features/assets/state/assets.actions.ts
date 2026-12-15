@@ -34,7 +34,11 @@ export const AssetsActions = createActionGroup({
       asset: AssetDetailDto | null;
     }>(),
     'Load Form Data Failure': emptyProps(),
-    'Create Asset': props<{ request: CreateAssetDto; pendingImageFile: File | null }>(),
+    'Create Asset': props<{
+      request: CreateAssetDto;
+      pendingImageFile: File | null;
+      redirectToDetail?: boolean;
+    }>(),
     'Create Asset Success': props<{ asset: AssetDetailDto }>(),
     'Create Asset Failure': props<{ error: ParsedApiError }>(),
     'Update Asset': props<{ id: number; request: UpdateAssetDto }>(),

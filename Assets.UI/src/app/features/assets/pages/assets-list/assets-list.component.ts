@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { LucideAngularModule, Plus, Search } from 'lucide-angular';
 import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
@@ -13,6 +13,7 @@ import { EmptyStateComponent } from '../../../../shared/components/empty-state/e
 import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
 import { SkeletonComponent } from '../../../../shared/components/skeleton/skeleton.component';
 import { AssetsTableComponent } from '../../components/assets-table/assets-table.component';
+import { AssetFormModalComponent } from '../../dialogs/asset-form-modal/asset-form-modal.component';
 import { AssetsActions } from '../../state/assets.actions';
 import {
   selectAssetCategories,
@@ -26,12 +27,12 @@ type AssignedTab = 'all' | 'assigned' | 'unassigned';
   selector: 'app-assets-list',
   standalone: true,
   imports: [
-    RouterLink,
     LucideAngularModule,
     PageHeaderComponent,
     SkeletonComponent,
     EmptyStateComponent,
     AssetsTableComponent,
+    AssetFormModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './assets-list.component.html',
@@ -68,6 +69,7 @@ export class AssetsListComponent implements OnInit, OnDestroy {
   protected readonly pageSize = signal(20);
   protected readonly sortBy = signal('createdon');
   protected readonly sortDirection = signal<'asc' | 'desc'>('desc');
+  protected readonly addModalOpen = signal(false);
 
   private explicitCategoryInUrl = false;
   private explicitStatusInUrl = false;
@@ -229,6 +231,15 @@ export class AssetsListComponent implements OnInit, OnDestroy {
     this.pageSize.set(nextSize);
     this.page.set(1);
     this.syncUrlAndLoad();
+  }
+
+  protected openAddModal(): void {
+    this.addModalOpen.set(true);
+  }
+
+  protected onAssetCreated(): void {
+    this.addModalOpen.set(false);
+    this.loadAssets();
   }
 
   protected formatEnumLabel(value: string): string {

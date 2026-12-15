@@ -1,11 +1,12 @@
 <app-page-header title="Assets" subtitle="Track inventory, condition, valuation, and current holders">
-  <a
-    routerLink="/assets/new"
+  <button
+    type="button"
+    (click)="openAddModal()"
     class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
   >
     <lucide-icon [img]="Plus" class="h-4 w-4" />
     Add asset
-  </a>
+  </button>
 </app-page-header>
 
 <!-- Tabs -->
@@ -146,12 +147,13 @@
           Clear filters
         </button>
       }
-      <a
-        routerLink="/assets/new"
+      <button
+        type="button"
+        (click)="openAddModal()"
         class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
       >
         Add asset
-      </a>
+      </button>
     </app-empty-state>
   } @else {
     <app-assets-table
@@ -162,3 +164,9 @@
     />
   }
 }
+
+<app-asset-form-modal
+  [isOpen]="addModalOpen()"
+  (closed)="addModalOpen.set(false)"
+  (completed)="onAssetCreated()"
+/>

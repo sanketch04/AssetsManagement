@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { ChartData } from 'chart.js';
@@ -20,6 +20,7 @@ import { PageHeaderComponent } from '../../../../shared/components/page-header/p
 import { SkeletonComponent } from '../../../../shared/components/skeleton/skeleton.component';
 import { LocalDateTimePipe } from '../../../../shared/pipes/local-date-time.pipe';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
+import { AssetFormModalComponent } from '../../../assets/dialogs/asset-form-modal/asset-form-modal.component';
 import { DashboardCategoryTableComponent } from '../../components/dashboard-category-table/dashboard-category-table.component';
 import { DashboardOperationalListsComponent } from '../../components/dashboard-operational-lists/dashboard-operational-lists.component';
 import { DashboardActions } from '../../state/dashboard.actions';
@@ -48,6 +49,7 @@ import {
     LocalDateTimePipe,
     DashboardCategoryTableComponent,
     DashboardOperationalListsComponent,
+    AssetFormModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [provideCharts(withDefaultRegisterables())],
@@ -75,6 +77,7 @@ export class DashboardComponent implements OnInit {
   protected readonly summary = this.store.selectSignal(selectDashboardSummary);
   protected readonly loading = this.store.selectSignal(selectDashboardLoading);
   protected readonly errorMessage = this.store.selectSignal(selectDashboardError);
+  protected readonly addModalOpen = signal(false);
 
   protected readonly statusChartData = computed<ChartData<'doughnut'>>(() => {
     const slices = this.summary()?.assetsByStatus ?? [];
@@ -117,6 +120,15 @@ export class DashboardComponent implements OnInit {
 
   loadSummary(): void {
     this.store.dispatch(DashboardActions.loadSummary());
+  }
+
+  protected openAddModal(): void {
+    this.addModalOpen.set(true);
+  }
+
+  protected onAssetCreated(): void {
+    this.addModalOpen.set(false);
+    this.loadSummary();
   }
 
   // #endregion

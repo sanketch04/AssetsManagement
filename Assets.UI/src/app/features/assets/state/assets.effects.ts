@@ -114,26 +114,32 @@ export class AssetsEffects {
   createAsset$ = createEffect(() =>
     this.actions$.pipe(
       ofType(AssetsActions.createAsset),
-      exhaustMap(({ request, pendingImageFile }) =>
+      exhaustMap(({ request, pendingImageFile, redirectToDetail = true }) =>
         this.assetsApi.create(request).pipe(
           switchMap((created) => {
             if (!pendingImageFile) {
               this.toastService.success(`Asset ${created.assetTag} created.`);
-              void this.router.navigate(['/assets', created.id]);
+              if (redirectToDetail) {
+                void this.router.navigate(['/assets', created.id]);
+              }
               return of(AssetsActions.createAssetSuccess({ asset: created }));
             }
 
             return this.assetsApi.uploadImage(created.id, pendingImageFile).pipe(
               map((updated) => {
                 this.toastService.success(`Asset ${created.assetTag} created with image.`);
-                void this.router.navigate(['/assets', created.id]);
+                if (redirectToDetail) {
+                  void this.router.navigate(['/assets', created.id]);
+                }
                 return AssetsActions.createAssetSuccess({ asset: updated });
               }),
               catchError(() => {
                 this.toastService.warning(
                   `Asset ${created.assetTag} created, but the image upload failed.`,
                 );
-                void this.router.navigate(['/assets', created.id]);
+                if (redirectToDetail) {
+                  void this.router.navigate(['/assets', created.id]);
+                }
                 return of(AssetsActions.createAssetSuccess({ asset: created }));
               }),
             );

@@ -25,7 +25,7 @@
 - **Initial load / Refresh button click**: shows card/table skeletons (`loading`), calls `GET /api/dashboard/summary`; on success renders 7 KPI cards, 6 cost cards, doughnut & bar charts, category breakdown table, warranty status list, top departments bars, recently assigned, recently collected with damage, and recent activity feed.
 - **Dashboard load failure**: shows error panel with message (fallback `'Failed to load dashboard summary.'`) and `'Try again'` button that retries `GET /api/dashboard/summary`.
 - **KPI / Cost / Category / Warranty drilldown links**: clicking cards or category/warranty links navigates to `/assets` with matching query params (`isAssigned=true`, `status=Available`, `status=UnderRepair`, `condition=Damaged`, `status=Retired`, `categoryId=...`, `warrantyExpiringInDays=30`) or `/employees`.
-- **Add asset CTA button in header**: navigates to `/assets/new`.
+- **Add asset CTA button in header**: opens `app-asset-form-modal` (`'Add asset'`); saving closes modal and reloads `GET /api/dashboard/summary` without navigating away.
 
 ## Categories (`/categories`)
 
@@ -60,6 +60,8 @@
 - **Sorting (`Asset`, `Name`, `Status`, `Cost` headers)**: toggles `asc`/`desc`, resets `page = 1`, syncs `sortBy` & `sortDirection` to URL, calls `GET /api/assets`.
 - **Clear filters button**: resets tabs and all filter controls, preserves sort, updates URL, calls `GET /api/assets`.
 - **Pagination**: updates `page` / `pageSize` in URL and calls `GET /api/assets`.
+- **Add asset CTA buttons (header & empty state)**: open `app-asset-form-modal` (`'Add asset'`); saving closes modal and reloads `GET /api/assets` keeping current filters/tab/page without navigating away.
+- **Add asset modal dirty close**: pressing Esc, clicking backdrop, X, or Cancel when form or image is dirty prompts `Discard changes?` confirm dialog; confirming closes modal, discarding edits; cancelling keeps edits open.
 - **Row actions**: clicking row or `View` navigates to `/assets/{id}`; clicking `Edit` (hidden when `status === 'Retired'`) navigates to `/assets/{id}/edit`; thumbnail image loads `{apiBaseUrl}{imagePath}` when present.
 
 ## Asset Form (`/assets/new`, `/assets/:id/edit`)
