@@ -1,0 +1,150 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [title]="'Collect ' + asset().assetTag + ' · ' + asset().name"
+  subtitle="Record asset return condition and any damage found"
+  size="md"
+  [dirty]="form.dirty"
+  (close)="closed.emit()"
+>
+  @if (asset().currentAssignment; as ca) {
+    <div class="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p class="text-xs text-slate-500">Currently held by</p>
+          <p class="font-semibold text-slate-900">
+            {{ ca.employeeCode }} · {{ ca.employeeName }}
+          </p>
+          <p class="text-xs text-slate-500">Since {{ ca.assignedOn | localDateTime }}</p>
+        </div>
+        <div class="text-left sm:text-right">
+          <p class="text-xs text-slate-500">Collected by</p>
+          <p class="font-medium text-slate-800">{{ currentUser()?.fullName }}</p>
+        </div>
+      </div>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
+    @if (formError()) {
+      <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+        {{ formError() }}
+      </div>
+    }
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div>
+        <label for="collect-date" class="block text-sm font-medium text-slate-700">
+          Returned on <span class="text-red-500">*</span>
+        </label>
+        <input
+          id="collect-date"
+          type="datetime-local"
+          formControlName="returnedOn"
+          class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        />
+        @if (getError('returnedOn'); as err) {
+          <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+        }
+      </div>
+
+      <div>
+        <label for="collect-condition" class="block text-sm font-medium text-slate-700">
+          Condition at return <span class="text-red-500">*</span>
+        </label>
+        <select
+          id="collect-condition"
+          formControlName="conditionAtReturn"
+          (change)="onConditionChange()"
+          class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        >
+          @for (cond of conditions; track cond) {
+            <option [value]="cond">{{ formatEnumLabel(cond) }}</option>
+          }
+        </select>
+        @if (getError('conditionAtReturn'); as err) {
+          <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+        }
+      </div>
+    </div>
+
+    <div>
+      <label class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+        <input
+          type="checkbox"
+          formControlName="hasDamage"
+          (change)="onDamageToggle()"
+          class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+        />
+        Damage or issue found
+      </label>
+    </div>
+
+    @if (hasDamageChecked()) {
+      <div>
+        <label for="collect-damage-notes" class="block text-sm font-medium text-slate-700">
+          Damage notes <span class="text-red-500">*</span>
+        </label>
+        <textarea
+          id="collect-damage-notes"
+          rows="2"
+          formControlName="damageNotes"
+          placeholder="Describe the damage or issue found..."
+          class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        ></textarea>
+        @if (getError('damageNotes'); as err) {
+          <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+        }
+      </div>
+    }
+
+    <div>
+      <label for="collect-remarks" class="block text-sm font-medium text-slate-700">Remarks</label>
+      <textarea
+        id="collect-remarks"
+        rows="2"
+        formControlName="remarks"
+        placeholder="Optional return remarks"
+        class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+      ></textarea>
+      @if (getError('remarks'); as err) {
+        <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+      }
+    </div>
+
+    <!-- Live resulting status hint -->
+    <div
+      class="flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-medium"
+      [class]="
+        willBecomeAvailable()
+          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+          : 'border-amber-200 bg-amber-50 text-amber-800'
+      "
+    >
+      <lucide-icon [img]="Info" class="h-4 w-4 shrink-0" />
+      <span>
+        {{ willBecomeAvailable() ? 'Asset will become Available' : 'Asset will move to Under repair' }}
+      </span>
+    </div>
+
+    <div class="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
+      <button
+        type="button"
+        [disabled]="submitting()"
+        (click)="closed.emit()"
+        class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        [disabled]="submitting()"
+        class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-60"
+      >
+        @if (submitting()) {
+          <lucide-icon [img]="Loader2" class="h-4 w-4 animate-spin" />
+        }
+        Collect asset
+      </button>
+    </div>
+  </form>
+</app-modal>

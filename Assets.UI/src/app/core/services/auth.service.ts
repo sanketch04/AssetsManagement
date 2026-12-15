@@ -1,129 +1,45 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
-import { AuthApi } from '../api/auth.api';
-import { AuthResponseDto, CurrentUserDto, LoginRequestDto, UserRole } from '../models';
-import { parseUtc } from '../../shared/utils/date.util';
-
-const TOKEN_KEY = 'assets_auth_token';
-const EXPIRES_KEY = 'assets_auth_expires_utc';
-const USER_KEY = 'assets_auth_user';
+import { Injectable, inject } from '@angular/core';
+import { Store } from '@ngrx/store';
+import { LoginRequestDto } from '../models';
+import { AuthActions } from '../state/auth/auth.actions';
+import {
+  selectCurrentUser,
+  selectIsLoggedIn,
+  selectIsSuperAdmin,
+  selectUserRole,
+  selectValidToken,
+} from '../state/auth/auth.selectors';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   // #region Fields
 
-  private readonly authApi = inject(AuthApi);
-  private readonly router = inject(Router);
+  private readonly store = inject(Store);
+  private readonly validToken = this.store.selectSignal(selectValidToken);
 
-  private readonly _currentUser = signal<CurrentUserDto | null>(this.loadStoredUser());
-  private readonly _token = signal<string | null>(this.loadValidToken());
-
-  readonly currentUser = this._currentUser.asReadonly();
-  readonly isLoggedIn = computed(() => {
-    const token = this._token();
-    const user = this._currentUser();
-    return Boolean(token && user && !this.isStoredTokenExpired());
-  });
-  readonly role = computed<UserRole | null>(() => this._currentUser()?.role ?? null);
-  readonly isSuperAdmin = computed(() => this.role() === 'SuperAdmin');
-
-  // #endregion
-
-  // #region Constructor
-
-  constructor() {
-    // Clear partial or expired session state on startup.
-    if (!this.isLoggedIn()) {
-      this.clearStorage();
-    }
-  }
+  readonly currentUser = this.store.selectSignal(selectCurrentUser);
+  readonly isLoggedIn = this.store.selectSignal(selectIsLoggedIn);
+  readonly role = this.store.selectSignal(selectUserRole);
+  readonly isSuperAdmin = this.store.selectSignal(selectIsSuperAdmin);
 
   // #endregion
 
   // #region Public Methods
 
-  login(request: LoginRequestDto): Observable<AuthResponseDto> {
-    return this.authApi.login(request).pipe(tap((response) => this.persistSession(response)));
+  login(request: LoginRequestDto): void {
+    this.store.dispatch(AuthActions.login({ request }));
   }
 
-  refreshMe(): Observable<CurrentUserDto> {
-    return this.authApi.me().pipe(
-      tap((user) => {
-        this._currentUser.set(user);
-        localStorage.setItem(USER_KEY, JSON.stringify(user));
-      }),
-    );
+  refreshMe(): void {
+    this.store.dispatch(AuthActions.refreshMe());
   }
 
   logout(redirectToLogin = true): void {
-    this.clearStorage();
-    this._token.set(null);
-    this._currentUser.set(null);
-
-    if (redirectToLogin) {
-      void this.router.navigate(['/login']);
-    }
+    this.store.dispatch(AuthActions.logout({ redirectToLogin }));
   }
 
   getToken(): string | null {
-    if (this.isStoredTokenExpired()) {
-      return null;
-    }
-    return this._token();
-  }
-
-  // #endregion
-
-  // #region Private Methods
-
-  private persistSession(response: AuthResponseDto): void {
-    localStorage.setItem(TOKEN_KEY, response.token);
-    localStorage.setItem(EXPIRES_KEY, response.expiresAtUtc);
-    localStorage.setItem(USER_KEY, JSON.stringify(response.user));
-    this._token.set(response.token);
-    this._currentUser.set(response.user);
-  }
-
-  private clearStorage(): void {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(EXPIRES_KEY);
-    localStorage.removeItem(USER_KEY);
-  }
-
-  private loadValidToken(): string | null {
-    if (this.isStoredTokenExpired()) {
-      return null;
-    }
-    return localStorage.getItem(TOKEN_KEY);
-  }
-
-  private loadStoredUser(): CurrentUserDto | null {
-    if (this.isStoredTokenExpired()) {
-      return null;
-    }
-    const raw = localStorage.getItem(USER_KEY);
-    if (!raw) {
-      return null;
-    }
-    try {
-      return JSON.parse(raw) as CurrentUserDto;
-    } catch {
-      return null;
-    }
-  }
-
-  private isStoredTokenExpired(): boolean {
-    const token = localStorage.getItem(TOKEN_KEY);
-    const expiresRaw = localStorage.getItem(EXPIRES_KEY);
-    if (!token || !expiresRaw) {
-      return true;
-    }
-    const expiresAt = parseUtc(expiresRaw);
-    if (!expiresAt) {
-      return true;
-    }
-    return expiresAt.getTime() <= Date.now();
+    return this.validToken();
   }
 
   // #endregion

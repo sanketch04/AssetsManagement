@@ -1,0 +1,79 @@
+<div class="relative">
+  <div class="relative">
+    <input
+      type="text"
+      role="combobox"
+      [id]="inputId()"
+      [attr.aria-expanded]="isOpen()"
+      [attr.aria-controls]="listId()"
+      aria-autocomplete="list"
+      [disabled]="disabled()"
+      [placeholder]="placeholder()"
+      [value]="displayText()"
+      (focus)="openDropdown()"
+      (input)="onSearchInput($event)"
+      (keydown)="onKeyDown($event)"
+      class="w-full rounded-lg border border-slate-300 bg-white py-2 pr-14 pl-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:bg-slate-100"
+    />
+
+    <div class="absolute inset-y-0 right-0 flex items-center gap-0.5 pr-2">
+      @if (clearable() && selectedValue() !== null && !disabled()) {
+        <button
+          type="button"
+          (click)="clearSelection($event)"
+          aria-label="Clear selection"
+          class="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        >
+          <lucide-icon [img]="X" class="h-3.5 w-3.5" />
+        </button>
+      }
+      <button
+        type="button"
+        [disabled]="disabled()"
+        (click)="toggleDropdown()"
+        aria-label="Toggle options"
+        tabindex="-1"
+        class="rounded p-1 text-slate-400 hover:text-slate-600"
+      >
+        <lucide-icon [img]="ChevronDown" class="h-4 w-4" />
+      </button>
+    </div>
+  </div>
+
+  @if (isOpen()) {
+    <ul
+      [id]="listId()"
+      role="listbox"
+      class="absolute z-40 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
+    >
+      @if (filteredOptions().length === 0) {
+        <li class="flex items-center gap-2 px-3 py-2.5 text-sm text-slate-500">
+          <lucide-icon [img]="Search" class="h-4 w-4 text-slate-400" />
+          {{ emptyText() }}
+        </li>
+      } @else {
+        @for (opt of filteredOptions(); track opt.value; let i = $index) {
+          <li
+            role="option"
+            [attr.aria-selected]="opt.value === selectedValue()"
+            (mousedown)="selectOption(opt, $event)"
+            (mouseenter)="highlightedIndex.set(i)"
+            class="cursor-pointer px-3 py-2 text-sm transition-colors"
+            [class]="
+              i === highlightedIndex()
+                ? 'bg-indigo-50 text-indigo-900'
+                : opt.value === selectedValue()
+                  ? 'bg-slate-50 font-medium text-slate-900'
+                  : 'text-slate-700 hover:bg-slate-50'
+            "
+          >
+            <div class="font-medium">{{ opt.label }}</div>
+            @if (opt.secondary) {
+              <div class="text-xs text-slate-500">{{ opt.secondary }}</div>
+            }
+          </li>
+        }
+      }
+    </ul>
+  }
+</div>

@@ -1,0 +1,148 @@
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+  <!-- Warranty expiring soon -->
+  <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 class="text-sm font-semibold text-slate-900">Warranty status</h2>
+        <p class="mt-0.5 text-xs text-slate-500">
+          <a
+            routerLink="/assets"
+            [queryParams]="{ warrantyExpiringInDays: 30 }"
+            class="font-medium text-indigo-600 hover:underline"
+          >
+            {{ summary().warrantyExpiringIn30DaysCount }} expiring within 30 days
+          </a>
+          · {{ summary().warrantyExpiredCount }} expired
+        </p>
+      </div>
+      <lucide-icon [img]="ShieldAlert" class="h-5 w-5 text-amber-500 shrink-0" />
+    </div>
+
+    @if (summary().warrantyExpiringSoon.length === 0) {
+      <p class="mt-6 text-sm text-slate-500">No warranties expiring in the next 30 days.</p>
+    } @else {
+      <ul class="mt-4 divide-y divide-slate-100">
+        @for (item of summary().warrantyExpiringSoon; track item.assetId) {
+          <li class="flex items-center justify-between gap-3 py-2.5">
+            <div class="min-w-0">
+              <a
+                [routerLink]="['/assets', item.assetId]"
+                class="block truncate text-sm font-medium text-slate-900 hover:text-indigo-600"
+              >
+                {{ item.assetTag }} · {{ item.name }}
+              </a>
+              <p class="text-xs text-slate-500">
+                {{ item.categoryName }} · Expires {{ item.warrantyExpiryDate | localDate }}
+              </p>
+            </div>
+            <span
+              class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
+              [class]="
+                item.daysRemaining <= 7
+                  ? 'bg-red-50 text-red-700'
+                  : 'bg-amber-50 text-amber-800'
+              "
+            >
+              {{ item.daysRemaining }}d left
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <!-- Top departments -->
+  <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 class="text-sm font-semibold text-slate-900">Top departments</h2>
+        <p class="mt-0.5 text-xs text-slate-500">Active assets currently in use</p>
+      </div>
+      <lucide-icon [img]="Building2" class="h-5 w-5 text-indigo-500 shrink-0" />
+    </div>
+
+    @if (summary().topDepartments.length === 0) {
+      <p class="mt-6 text-sm text-slate-500">No active department assignments yet.</p>
+    } @else {
+      <ul class="mt-4 space-y-3">
+        @for (dept of summary().topDepartments; track dept.department) {
+          <li>
+            <div class="flex items-center justify-between text-sm">
+              <span class="font-medium text-slate-700">{{ dept.department }}</span>
+              <span class="font-semibold text-slate-900 tabular-nums">{{ dept.assetsInUseCount }}</span>
+            </div>
+            <div class="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                class="h-full rounded-full bg-indigo-600"
+                [style.width.%]="departmentBarPercent(dept.assetsInUseCount)"
+              ></div>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <!-- Recently assigned -->
+  <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+    <h2 class="text-sm font-semibold text-slate-900">Recently assigned</h2>
+    <p class="mt-0.5 text-xs text-slate-500">Latest assets issued to employees</p>
+
+    @if (summary().recentlyAssigned.length === 0) {
+      <p class="mt-6 text-sm text-slate-500">No recent assignments.</p>
+    } @else {
+      <ul class="mt-4 divide-y divide-slate-100">
+        @for (item of summary().recentlyAssigned; track item.assignmentId) {
+          <li class="flex items-center justify-between gap-3 py-2.5">
+            <div class="min-w-0">
+              <a
+                [routerLink]="['/assets', item.assetId]"
+                class="block truncate text-sm font-medium text-slate-900 hover:text-indigo-600"
+              >
+                {{ item.assetTag }} · {{ item.assetName }}
+              </a>
+              <p class="text-xs text-slate-500">
+                {{ item.employeeName }} ({{ item.department }})
+              </p>
+            </div>
+            <span class="shrink-0 text-xs text-slate-500">
+              {{ item.assignedOn | localDateTime }}
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <!-- Recently collected with damage -->
+  <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+    <h2 class="text-sm font-semibold text-slate-900">Recently collected with damage</h2>
+    <p class="mt-0.5 text-xs text-slate-500">Returns flagged with damage or issues</p>
+
+    @if (summary().recentlyCollectedWithDamage.length === 0) {
+      <p class="mt-6 text-sm text-slate-500">No damaged returns reported recently.</p>
+    } @else {
+      <ul class="mt-4 divide-y divide-slate-100">
+        @for (item of summary().recentlyCollectedWithDamage; track item.assignmentId) {
+          <li class="py-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <a
+                [routerLink]="['/assets', item.assetId]"
+                class="truncate text-sm font-medium text-slate-900 hover:text-indigo-600"
+              >
+                {{ item.assetTag }} · {{ item.assetName }}
+              </a>
+              <app-condition-badge [condition]="item.conditionAtReturn" />
+            </div>
+            <p class="mt-0.5 text-xs text-slate-500">
+              From {{ item.employeeName }} · {{ item.returnedOn | localDateTime }}
+            </p>
+            @if (item.damageNotes) {
+              <p class="mt-1 text-xs text-red-700">{{ item.damageNotes }}</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</div>

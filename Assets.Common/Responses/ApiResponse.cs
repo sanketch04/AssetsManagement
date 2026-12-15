@@ -28,9 +28,7 @@ public sealed class ApiResponse<T>
         };
     }
 
-    public static ApiResponse<T> Fail(
-        string message,
-        IDictionary<string, string[]>? errors = null,
+    public static ApiResponse<T> Fail( string message,IDictionary<string, string[]>? errors = null,
         string? traceId = null)
     {
         return new ApiResponse<T>

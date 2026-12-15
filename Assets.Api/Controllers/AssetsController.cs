@@ -43,7 +43,8 @@ public sealed class AssetsController : ControllerBase
 
     /// <summary>Retrieves full asset details by ID.</summary>
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<ApiResponse<AssetDetailDto>>> GetByIdAsync(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResponse<AssetDetailDto>>> GetByIdAsync(int id,
+            CancellationToken cancellationToken)
     {
         var result = await _assetService.GetByIdAsync(id, cancellationToken);
         return Ok(ApiResponse<AssetDetailDto>.Ok(result));
@@ -88,9 +89,7 @@ public sealed class AssetsController : ControllerBase
     /// <summary>Uploads or replaces an image for a non-retired asset.</summary>
     [HttpPost("{id:int}/image")]
     [Consumes("multipart/form-data")]
-    public async Task<ActionResult<ApiResponse<AssetDetailDto>>> UploadImageAsync(
-        int id,
-        IFormFile file,
+    public async Task<ActionResult<ApiResponse<AssetDetailDto>>> UploadImageAsync( int id,IFormFile file,
         CancellationToken cancellationToken)
     {
         await using var stream = file.OpenReadStream();

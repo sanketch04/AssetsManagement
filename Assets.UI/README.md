@@ -1,26 +1,32 @@
 # AssetTrack UI (`Assets.UI`)
 
-Angular + Tailwind CSS frontend for the Asset Management System.
+Angular 21 + Tailwind CSS + NgRx frontend for the Asset Management System.
 
 ## Prerequisites
 
 - Node.js 22+ and npm 11+
 - Running backend API (`Assets.Api`) on `https://localhost:7149`
 
-## Install & Run
+## Install, Run & Build
 
 ```bash
 npm install
-npm start
+npm start          # http://localhost:4200 (permitted in backend CORS)
+npm run build      # production bundle verification (ng build)
 ```
 
-The app runs on `http://localhost:4200` (already permitted in the backend CORS settings).
+## Folder Overview (`src/app/`)
 
-## Production Build
+- `core/` — `api/` HTTP services, route `guards/`, HTTP `interceptors/` (JWT + global errors), split `models/`, `services/` (`AuthService` facade, `ToastService`), and root `state/auth/` NgRx slice.
+- `layout/shell/` — Authenticated sidebar + topbar shell (`ShellComponent`).
+- `shared/` — Separated reusable UI components (`components/`), formatting `pipes/`, and `utils/`.
+- `features/` — Lazy-loaded domain modules (`auth`, `dashboard`, `categories`, `employees`, `assets`, `assignments`, `users`), each organized into `<feature>.routes.ts`, `pages/`, `dialogs/`, `components/`, and NgRx `state/` (`actions`, `reducer`, `effects`, `selectors`).
 
-```bash
-npm run build
-```
+## Documentation
+
+- [Frontend Architecture](../docs/FRONTEND_ARCHITECTURE.md) — folder map, NgRx data flow, error/toast handling, and guide for adding new screens/slices.
+- [Full-Stack Architecture Overview](../docs/ARCHITECTURE_OVERVIEW.md) — end-to-end feature mapping across Angular, NgRx, ASP.NET Core, and SQL Server.
+- [Frontend Regression Checklist](../docs/FRONTEND_REGRESSION_CHECKLIST.md) — screen-by-screen behavioral checklist.
 
 ## Environment Settings
 
