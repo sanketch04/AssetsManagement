@@ -1,0 +1,276 @@
+@if (loading()) {
+  @if (layout() === 'modal') {
+    <app-skeleton variant="text" [rows]="8" />
+  } @else {
+    <app-skeleton variant="detail" />
+  }
+} @else {
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-6" novalidate>
+    @if (formError()) {
+      <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {{ formError() }}
+      </div>
+    }
+
+    <!-- Core Details -->
+    <section
+      [class]="
+        layout() === 'page'
+          ? 'rounded-xl border border-slate-200 bg-white p-6 shadow-xs'
+          : ''
+      "
+    >
+      @if (layout() === 'page') {
+        <h2 class="text-base font-semibold text-slate-900">Asset information</h2>
+      }
+      <div
+        [class]="
+          layout() === 'page'
+            ? 'mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'
+            : 'grid grid-cols-1 gap-4 md:grid-cols-2'
+        "
+      >
+        <div>
+          <label for="asset-category" class="block text-sm font-medium text-slate-700">
+            Category <span class="text-red-500">*</span>
+          </label>
+          <select
+            #categorySelect
+            id="asset-category"
+            formControlName="categoryId"
+            (change)="onCategorySelectChange()"
+            class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:bg-slate-100"
+          >
+            <option value="">Select category...</option>
+            @for (cat of categories(); track cat.id) {
+              <option [value]="cat.id">{{ cat.name }} ({{ cat.code }})</option>
+            }
+          </select>
+          @if (isEditMode()) {
+            <p class="mt-1 text-xs text-slate-500">Category can't be changed after creation</p>
+          }
+          @if (getError('categoryId'); as err) {
+            <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+          }
+        </div>
+
+        <div>
+          <label for="asset-serial" class="block text-sm font-medium text-slate-700">
+            Serial number
+            @if (selectedCategory()?.requiresSerialNumber) {
+              <span class="text-red-500">*</span>
+            }
+          </label>
+          <input
+            id="asset-serial"
+            type="text"
+            formControlName="serialNumber"
+            placeholder="e.g. SN-987654"
+            class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+          @if (getError('serialNumber'); as err) {
+            <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+          }
+        </div>
+
+        <div>
+          <label for="asset-name" class="block text-sm font-medium text-slate-700">
+            Name <span class="text-red-500">*</span>
+          </label>
+          <input
+            id="asset-name"
+            type="text"
+            formControlName="name"
+            placeholder="e.g. MacBook Pro 14"
+            class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+          @if (getError('name'); as err) {
+            <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+          }
+        </div>
+
+        <div>
+          <label for="asset-brand" class="block text-sm font-medium text-slate-700">
+            Brand <span class="text-red-500">*</span>
+          </label>
+          <input
+            id="asset-brand"
+            type="text"
+            formControlName="brand"
+            placeholder="e.g. Apple"
+            class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+          @if (getError('brand'); as err) {
+            <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+          }
+        </div>
+
+        <div>
+          <label for="asset-model" class="block text-sm font-medium text-slate-700">
+            Model <span class="text-red-500">*</span>
+          </label>
+          <input
+            id="asset-model"
+            type="text"
+            formControlName="model"
+            placeholder="e.g. M3 Pro"
+            class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+          @if (getError('model'); as err) {
+            <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+          }
+        </div>
+
+        <div>
+          <label for="asset-location" class="block text-sm font-medium text-slate-700">
+            Location <span class="text-red-500">*</span>
+          </label>
+          <input
+            id="asset-location"
+            type="text"
+            formControlName="location"
+            placeholder="e.g. Pune HQ - Floor 3"
+            class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+          @if (getError('location'); as err) {
+            <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+          }
+        </div>
+
+        <div>
+          <label for="asset-purchase-date" class="block text-sm font-medium text-slate-700">
+            Purchase date <span class="text-red-500">*</span>
+          </label>
+          <input
+            id="asset-purchase-date"
+            type="date"
+            formControlName="purchaseDate"
+            class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+          @if (getError('purchaseDate'); as err) {
+            <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+          }
+        </div>
+
+        <div>
+          <label for="asset-cost" class="block text-sm font-medium text-slate-700">
+            Cost <span class="text-red-500">*</span>
+          </label>
+          <input
+            id="asset-cost"
+            type="number"
+            min="0.01"
+            step="0.01"
+            formControlName="cost"
+            placeholder="0.00"
+            class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+          @if (getError('cost'); as err) {
+            <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+          }
+        </div>
+
+        <div>
+          <label for="asset-warranty" class="block text-sm font-medium text-slate-700">
+            Warranty expiry date
+          </label>
+          <input
+            id="asset-warranty"
+            type="date"
+            formControlName="warrantyExpiryDate"
+            class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+          @if (getError('warrantyExpiryDate'); as err) {
+            <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+          }
+        </div>
+
+        <div>
+          <label for="asset-condition" class="block text-sm font-medium text-slate-700">
+            Condition <span class="text-red-500">*</span>
+          </label>
+          <select
+            id="asset-condition"
+            formControlName="currentCondition"
+            class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          >
+            @for (cond of conditions; track cond) {
+              <option [value]="cond">{{ formatEnumLabel(cond) }}</option>
+            }
+          </select>
+        </div>
+
+        <div [class]="layout() === 'page' ? 'sm:col-span-2' : 'md:col-span-2'">
+          <label for="asset-notes" class="block text-sm font-medium text-slate-700">Notes</label>
+          <textarea
+            id="asset-notes"
+            rows="2"
+            formControlName="notes"
+            placeholder="Optional purchase or asset notes..."
+            class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          ></textarea>
+          @if (getError('notes'); as err) {
+            <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Dynamic specifications -->
+    @if (selectedCategory(); as cat) {
+      <app-asset-specs-section [category]="cat" [specsGroup]="form.controls.specs" />
+    }
+
+    <!-- Image upload -->
+    <section
+      [class]="
+        layout() === 'page'
+          ? 'rounded-xl border border-slate-200 bg-white p-6 shadow-xs'
+          : 'rounded-xl border border-slate-200 bg-slate-50/40 p-4'
+      "
+    >
+      <h2 class="text-base font-semibold text-slate-900">Asset photo</h2>
+      <p class="mt-0.5 mb-4 text-xs text-slate-500">
+        {{ isEditMode() ? 'Replacing or removing the image applies immediately.' : 'Optional photo uploaded right after saving the asset.' }}
+      </p>
+      <app-image-upload
+        #imageUpload
+        [existingImageUrl]="existingImageUrl()"
+        [busy]="imageBusy()"
+        (fileSelected)="onImageSelected($event)"
+        (removeRequested)="onImageRemoveRequested()"
+      />
+    </section>
+
+    @if (layout() === 'page') {
+      <div class="flex items-center justify-end gap-3">
+        <a
+          [routerLink]="isEditMode() && assetId() ? ['/assets', assetId()] : '/assets'"
+          class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+        >
+          Cancel
+        </a>
+        <button
+          type="submit"
+          [disabled]="submitting() || imageBusy()"
+          class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-60"
+        >
+          @if (submitting()) {
+            <lucide-icon [img]="Loader2" class="h-4 w-4 animate-spin" />
+          }
+          {{ isEditMode() ? 'Save changes' : 'Create asset' }}
+        </button>
+      </div>
+    }
+  </form>
+}
+
+<app-confirm-dialog
+  [isOpen]="removeImageConfirmOpen()"
+  title="Remove asset image"
+  message="Remove the current photo from this asset?"
+  confirmLabel="Remove"
+  [loading]="imageBusy()"
+  (cancel)="removeImageConfirmOpen.set(false)"
+  (confirm)="confirmRemoveImage()"
+/>

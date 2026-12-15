@@ -1,0 +1,53 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [title]="'Send ' + asset().assetTag + ' to repair'"
+  subtitle="Move this asset to Under Repair status"
+  size="sm"
+  [dirty]="form.dirty"
+  (close)="closed.emit()"
+>
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
+    @if (formError()) {
+      <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+        {{ formError() }}
+      </div>
+    }
+
+    <div>
+      <label for="repair-reason" class="block text-sm font-medium text-slate-700">
+        Reason <span class="text-red-500">*</span>
+      </label>
+      <textarea
+        id="repair-reason"
+        rows="3"
+        formControlName="reason"
+        placeholder="Describe why this asset needs repair..."
+        class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+      ></textarea>
+      @if (getError(); as err) {
+        <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+      }
+    </div>
+
+    <div class="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
+      <button
+        type="button"
+        [disabled]="submitting()"
+        (click)="closed.emit()"
+        class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        [disabled]="submitting()"
+        class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+      >
+        @if (submitting()) {
+          <lucide-icon [img]="Loader2" class="h-4 w-4 animate-spin" />
+        }
+        Send to repair
+      </button>
+    </div>
+  </form>
+</app-modal>

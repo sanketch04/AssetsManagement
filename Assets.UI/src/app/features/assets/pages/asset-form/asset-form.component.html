@@ -1,0 +1,13 @@
+<app-page-header
+  [title]="isEditMode() ? 'Edit asset' : 'Add asset'"
+  [subtitle]="isEditMode() ? (loadedAsset()?.assetTag ?? null) : 'Register a new asset and its category specifications'"
+  [backTo]="isEditMode() && assetId() ? ['/assets', assetId()] : '/assets'"
+  [backLabel]="isEditMode() ? 'Back to asset' : 'Back to assets'"
+/>
+
+<app-asset-form-fields
+  #formFields
+  [assetId]="assetId()"
+  layout="page"
+  [redirectOnCreate]="true"
+/>

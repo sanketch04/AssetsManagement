@@ -1,0 +1,56 @@
+<app-modal
+  [isOpen]="isOpen()"
+  title="Add asset"
+  subtitle="Register a new asset and its category specifications"
+  size="3xl"
+  [dirty]="formFields()?.hasUnsavedChanges() ?? false"
+  [emitCloseWhenDirty]="true"
+  (close)="onCloseRequested()"
+>
+  @if (isOpen()) {
+    <app-asset-form-fields
+      #formFields
+      [assetId]="null"
+      layout="modal"
+      [redirectOnCreate]="false"
+      [autoFocusFirst]="true"
+      (saved)="onSaved()"
+    />
+  }
+
+  <div
+    modal-footer
+    class="flex shrink-0 items-center justify-end gap-2.5 rounded-b-xl border-t border-slate-200 bg-white px-6 py-4"
+  >
+    <button
+      type="button"
+      [disabled]="isBusy()"
+      (click)="onCloseRequested()"
+      class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
+    >
+      Cancel
+    </button>
+    <button
+      type="button"
+      [disabled]="isBusy()"
+      (click)="onSubmitClicked()"
+      class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-60"
+    >
+      @if (formFields()?.submitting()) {
+        <lucide-icon [img]="Loader2" class="h-4 w-4 animate-spin" />
+      }
+      Save asset
+    </button>
+  </div>
+</app-modal>
+
+<app-confirm-dialog
+  [isOpen]="discardConfirmOpen()"
+  title="Discard changes?"
+  message="You have unsaved changes. Discard them and close this form?"
+  confirmLabel="Discard"
+  cancelLabel="Keep editing"
+  tone="danger"
+  (cancel)="discardConfirmOpen.set(false)"
+  (confirm)="onConfirmDiscard()"
+/>

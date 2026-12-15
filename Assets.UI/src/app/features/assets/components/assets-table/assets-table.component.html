@@ -1,0 +1,144 @@
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="sticky top-0 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <tr>
+          <th class="px-4 py-3 text-left">
+            <button
+              type="button"
+              (click)="sortToggle.emit('assettag')"
+              class="inline-flex items-center gap-1 hover:text-slate-800"
+            >
+              Asset
+              <lucide-icon [img]="ArrowUpDown" class="h-3 w-3" />
+            </button>
+          </th>
+          <th class="px-4 py-3 text-left">
+            <button
+              type="button"
+              (click)="sortToggle.emit('name')"
+              class="inline-flex items-center gap-1 hover:text-slate-800"
+            >
+              Name
+              <lucide-icon [img]="ArrowUpDown" class="h-3 w-3" />
+            </button>
+          </th>
+          <th class="px-4 py-3 text-left">Category</th>
+          <th class="px-4 py-3 text-left">Serial #</th>
+          <th class="px-4 py-3 text-left">
+            <button
+              type="button"
+              (click)="sortToggle.emit('status')"
+              class="inline-flex items-center gap-1 hover:text-slate-800"
+            >
+              Status
+              <lucide-icon [img]="ArrowUpDown" class="h-3 w-3" />
+            </button>
+          </th>
+          <th class="px-4 py-3 text-left">Condition</th>
+          <th class="px-4 py-3 text-right">
+            <button
+              type="button"
+              (click)="sortToggle.emit('cost')"
+              class="inline-flex items-center gap-1 hover:text-slate-800"
+            >
+              Cost
+              <lucide-icon [img]="ArrowUpDown" class="h-3 w-3" />
+            </button>
+          </th>
+          <th class="px-4 py-3 text-left">Current holder</th>
+          <th class="px-4 py-3 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        @for (asset of paged().items; track asset.id) {
+          <tr
+            class="cursor-pointer hover:bg-slate-50"
+            [routerLink]="['/assets', asset.id]"
+          >
+            <td class="px-4 py-3 whitespace-nowrap">
+              <div class="flex items-center gap-3">
+                @if (imageUrl(asset.imagePath); as imgSrc) {
+                  <img
+                    [src]="imgSrc"
+                    [alt]="asset.name"
+                    class="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover bg-slate-50"
+                  />
+                } @else {
+                  <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
+                    <lucide-icon [img]="Package" class="h-4 w-4" />
+                  </div>
+                }
+                <div>
+                  <span class="font-mono text-xs font-semibold text-indigo-700">{{ asset.assetTag }}</span>
+                  <div class="text-[11px] text-slate-400">{{ asset.purchaseDate | localDate }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-3">
+              <div class="font-medium text-slate-900">{{ asset.name }}</div>
+              <div class="text-xs text-slate-500">{{ asset.brand }} · {{ asset.model }}</div>
+            </td>
+            <td class="px-4 py-3 text-slate-700 whitespace-nowrap">{{ asset.categoryName }}</td>
+            <td class="px-4 py-3 font-mono text-xs text-slate-600 whitespace-nowrap">
+              {{ asset.serialNumber || '—' }}
+            </td>
+            <td class="px-4 py-3">
+              <app-status-badge [status]="asset.status" />
+            </td>
+            <td class="px-4 py-3">
+              <app-condition-badge [condition]="asset.currentCondition" />
+            </td>
+            <td class="px-4 py-3 text-right font-medium text-slate-900 tabular-nums whitespace-nowrap">
+              {{ asset.cost | money }}
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap">
+              @if (asset.currentHolderName) {
+                <div class="text-sm font-medium text-slate-900">{{ asset.currentHolderName }}</div>
+                <div class="text-xs text-slate-500">
+                  {{ asset.currentHolderEmployeeCode }}
+                  @if (asset.currentHolderAssignedOn) {
+                    · since {{ asset.currentHolderAssignedOn | localDate }}
+                  }
+                </div>
+              } @else {
+                <span class="text-xs text-slate-400">Unassigned</span>
+              }
+            </td>
+            <td class="px-4 py-3 text-right whitespace-nowrap" (click)="$event.stopPropagation()">
+              <div class="inline-flex items-center gap-1.5">
+                <a
+                  [routerLink]="['/assets', asset.id]"
+                  class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <lucide-icon [img]="Eye" class="h-3.5 w-3.5" />
+                  View
+                </a>
+                @if (asset.status !== 'Retired') {
+                  <a
+                    [routerLink]="['/assets', asset.id, 'edit']"
+                    class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    <lucide-icon [img]="Pencil" class="h-3.5 w-3.5" />
+                    Edit
+                  </a>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <app-pagination
+    [page]="paged().page"
+    [pageSize]="paged().pageSize"
+    [totalCount]="paged().totalCount"
+    [totalPages]="paged().totalPages"
+    [hasPreviousPage]="paged().hasPreviousPage"
+    [hasNextPage]="paged().hasNextPage"
+    (pageChange)="pageChange.emit($event)"
+    (pageSizeChange)="pageSizeChange.emit($event)"
+  />
+</div>

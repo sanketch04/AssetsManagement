@@ -49,7 +49,7 @@ public static class AppMessages
     public const string AssetAssignedCannotDelete = "An asset that is currently assigned cannot be deleted.";
     public const string AssetCannotSendToRepair = "Only available assets can be sent to repair.";
     public const string AssetCannotMarkRepaired = "Only assets currently under repair can be marked as repaired.";
-    public const string AssetRepairedConditionInvalid = "Repaired asset condition must be New or Good.";
+    public const string AssetRepairedConditionInvalid = "Repaired asset condition must be New, Good, or Refurbished.";
     public const string AssetSpecsInvalidJson = "Asset specs must be a valid JSON object.";
     public const string AssetSpecRequiredFieldMissing = "Required specification field '{0}' is missing.";
     public const string AssetSpecUnknownField = "Unknown specification field '{0}' is not defined in the category template.";
@@ -76,7 +76,7 @@ public static class AppMessages
     public const string ReturnedOnBeforeAssignedOn = "Return date cannot be earlier than the assignment date.";
     public const string ReturnedOnCannotBeFuture = "Return date cannot be in the future.";
     public const string DamageNotesRequired = "Damage notes are required when damage is reported.";
-    public const string DamagedConditionCannotBeGood = "Condition at return cannot be Good when damage is reported.";
+    public const string DamagedConditionCannotBeGood = "Condition at return cannot be New, Good, or Refurbished when damage is reported.";
     public const string AssetAssigned = "Asset assigned successfully.";
     public const string AssetReturned = "Asset collected successfully.";
 

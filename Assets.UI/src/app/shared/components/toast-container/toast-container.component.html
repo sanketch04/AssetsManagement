@@ -1,0 +1,24 @@
+<div
+  class="pointer-events-none fixed top-4 right-4 z-[60] flex w-full max-w-sm flex-col gap-2.5 px-4 sm:px-0"
+  aria-live="polite"
+>
+  @for (toast of toastService.toasts(); track toast.id) {
+    @let style = getStyle(toast.type);
+    <div
+      class="pointer-events-auto flex items-start gap-3 rounded-xl border p-3.5 shadow-lg transition-all"
+      [class]="style.container"
+      role="status"
+    >
+      <lucide-icon [img]="style.icon" class="mt-0.5 h-5 w-5 shrink-0" [class]="style.iconColor" />
+      <p class="flex-1 text-sm font-medium leading-snug text-slate-800">{{ toast.message }}</p>
+      <button
+        type="button"
+        (click)="toastService.dismiss(toast.id)"
+        aria-label="Dismiss notification"
+        class="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      >
+        <lucide-icon [img]="X" class="h-4 w-4" />
+      </button>
+    </div>
+  }
+</div>

@@ -1,0 +1,139 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [title]="employee() ? 'Edit employee' : 'New employee'"
+  [subtitle]="employee() ? 'Update employee profile and status' : 'Employee code (e.g. EMP-1) is generated automatically'"
+  size="md"
+  [dirty]="form.dirty"
+  (close)="closed.emit()"
+>
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
+    @if (formError()) {
+      <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+        {{ formError() }}
+      </div>
+    }
+
+    @if (employee(); as emp) {
+      <div class="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+        <span class="text-xs font-medium text-slate-500">Employee code</span>
+        <p class="mt-0.5 font-mono text-sm font-semibold text-slate-900">{{ emp.employeeCode }}</p>
+      </div>
+    }
+
+    <div>
+      <label for="emp-name" class="block text-sm font-medium text-slate-700">
+        Full name <span class="text-red-500">*</span>
+      </label>
+      <input
+        id="emp-name"
+        type="text"
+        formControlName="fullName"
+        placeholder="e.g. Rahul Patil"
+        class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+      />
+      @if (getError('fullName'); as err) {
+        <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+      }
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div>
+        <label for="emp-email" class="block text-sm font-medium text-slate-700">
+          Email <span class="text-red-500">*</span>
+        </label>
+        <input
+          id="emp-email"
+          type="email"
+          formControlName="email"
+          placeholder="rahul@company.com"
+          class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        />
+        @if (getError('email'); as err) {
+          <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+        }
+      </div>
+
+      <div>
+        <label for="emp-phone" class="block text-sm font-medium text-slate-700">
+          Phone
+        </label>
+        <input
+          id="emp-phone"
+          type="text"
+          formControlName="phone"
+          placeholder="+91 9876543210"
+          class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        />
+        @if (getError('phone'); as err) {
+          <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div>
+        <label for="emp-dept" class="block text-sm font-medium text-slate-700">
+          Department <span class="text-red-500">*</span>
+        </label>
+        <input
+          id="emp-dept"
+          type="text"
+          formControlName="department"
+          placeholder="e.g. Engineering"
+          class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        />
+        @if (getError('department'); as err) {
+          <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+        }
+      </div>
+
+      <div>
+        <label for="emp-designation" class="block text-sm font-medium text-slate-700">
+          Designation <span class="text-red-500">*</span>
+        </label>
+        <input
+          id="emp-designation"
+          type="text"
+          formControlName="designation"
+          placeholder="e.g. Software Engineer"
+          class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        />
+        @if (getError('designation'); as err) {
+          <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+        }
+      </div>
+    </div>
+
+    @if (employee()) {
+      <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+        <input
+          type="checkbox"
+          formControlName="isActive"
+          class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+        />
+        Active
+      </label>
+    }
+
+    <div class="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
+      <button
+        type="button"
+        [disabled]="submitting()"
+        (click)="closed.emit()"
+        class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        [disabled]="submitting()"
+        class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-60"
+      >
+        @if (submitting()) {
+          <lucide-icon [img]="Loader2" class="h-4 w-4 animate-spin" />
+        }
+        {{ employee() ? 'Save changes' : 'Create employee' }}
+      </button>
+    </div>
+  </form>
+</app-modal>
