@@ -1,0 +1,101 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [title]="'Assign ' + asset().assetTag + ' · ' + asset().name"
+  subtitle="Select an active employee to issue this asset"
+  size="md"
+  [dirty]="form.dirty"
+  (close)="closed.emit()"
+>
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
+    @if (formError()) {
+      <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+        {{ formError() }}
+      </div>
+    }
+
+    <div>
+      <label for="assign-employee" class="block text-sm font-medium text-slate-700">
+        Employee <span class="text-red-500">*</span>
+      </label>
+      <div class="mt-1.5">
+        <app-searchable-select
+          inputId="assign-employee"
+          formControlName="employeeId"
+          [options]="employeeOptions()"
+          placeholder="Search employee by name, code, or department..."
+          emptyText="No active employees found"
+        />
+      </div>
+      @if (getError('employeeId'); as err) {
+        <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+      }
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div>
+        <label for="assign-date" class="block text-sm font-medium text-slate-700">
+          Assigned on <span class="text-red-500">*</span>
+        </label>
+        <input
+          id="assign-date"
+          type="datetime-local"
+          formControlName="assignedOn"
+          class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        />
+        @if (getError('assignedOn'); as err) {
+          <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+        }
+      </div>
+
+      <div>
+        <label for="assign-condition" class="block text-sm font-medium text-slate-700">
+          Condition at issue <span class="text-red-500">*</span>
+        </label>
+        <select
+          id="assign-condition"
+          formControlName="conditionAtIssue"
+          class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        >
+          @for (cond of conditions; track cond) {
+            <option [value]="cond">{{ formatEnumLabel(cond) }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div>
+      <label for="assign-remarks" class="block text-sm font-medium text-slate-700">Remarks</label>
+      <textarea
+        id="assign-remarks"
+        rows="2"
+        formControlName="remarks"
+        placeholder="Optional issue remarks (e.g. includes charger and sleeve)"
+        class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+      ></textarea>
+      @if (getError('remarks'); as err) {
+        <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+      }
+    </div>
+
+    <div class="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
+      <button
+        type="button"
+        [disabled]="submitting()"
+        (click)="closed.emit()"
+        class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        [disabled]="submitting()"
+        class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-60"
+      >
+        @if (submitting()) {
+          <lucide-icon [img]="Loader2" class="h-4 w-4 animate-spin" />
+        }
+        Assign asset
+      </button>
+    </div>
+  </form>
+</app-modal>

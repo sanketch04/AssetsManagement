@@ -7,9 +7,6 @@ import { ToastContainerComponent } from './shared/components/toast-container/toa
   standalone: true,
   imports: [RouterOutlet, ToastContainerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <router-outlet />
-    <app-toast-container />
-  `,
+  templateUrl: './app.html',
 })
 export class App {}

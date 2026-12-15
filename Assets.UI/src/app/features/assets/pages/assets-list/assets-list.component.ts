@@ -1,0 +1,293 @@
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Store } from '@ngrx/store';
+import { LucideAngularModule, Plus, Search } from 'lucide-angular';
+import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
+import {
+  ASSET_CONDITIONS,
+  ASSET_STATUSES,
+  AssetCondition,
+  AssetStatus,
+} from '../../../../core/models';
+import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
+import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
+import { SkeletonComponent } from '../../../../shared/components/skeleton/skeleton.component';
+import { AssetsTableComponent } from '../../components/assets-table/assets-table.component';
+import { AssetsActions } from '../../state/assets.actions';
+import {
+  selectAssetCategories,
+  selectAssetsListLoading,
+  selectAssetsPaged,
+} from '../../state/assets.selectors';
+
+type AssignedTab = 'all' | 'assigned' | 'unassigned';
+
+@Component({
+  selector: 'app-assets-list',
+  standalone: true,
+  imports: [
+    RouterLink,
+    LucideAngularModule,
+    PageHeaderComponent,
+    SkeletonComponent,
+    EmptyStateComponent,
+    AssetsTableComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './assets-list.component.html',
+})
+export class AssetsListComponent implements OnInit, OnDestroy {
+  // #region Fields
+
+  protected readonly Plus = Plus;
+  protected readonly Search = Search;
+  protected readonly statuses = ASSET_STATUSES;
+  protected readonly conditions = ASSET_CONDITIONS;
+
+  private readonly store = inject(Store);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  private readonly search$ = new Subject<string>();
+  private readonly warrantyDays$ = new Subject<number | null>();
+  private readonly subs = new Subscription();
+
+  protected readonly paged = this.store.selectSignal(selectAssetsPaged);
+  protected readonly categories = this.store.selectSignal(selectAssetCategories);
+  protected readonly loading = this.store.selectSignal(selectAssetsListLoading);
+
+  protected readonly assignedTab = signal<AssignedTab>('all');
+  protected readonly searchText = signal('');
+  protected readonly categoryFilter = signal<number | null>(null);
+  protected readonly statusFilter = signal<AssetStatus | null>(null);
+  protected readonly conditionFilter = signal<AssetCondition | null>(null);
+  protected readonly warrantyDaysFilter = signal<number | null>(null);
+  protected readonly page = signal(1);
+  protected readonly pageSize = signal(20);
+  protected readonly sortBy = signal('createdon');
+  protected readonly sortDirection = signal<'asc' | 'desc'>('desc');
+
+  protected readonly hasActiveFilters = computed(() =>
+    Boolean(
+      this.assignedTab() !== 'all' ||
+        this.searchText().trim() ||
+        this.categoryFilter() !== null ||
+        this.statusFilter() !== null ||
+        this.conditionFilter() !== null ||
+        this.warrantyDaysFilter() !== null,
+    ),
+  );
+
+  // #endregion
+
+  // #region Public Methods
+
+  ngOnInit(): void {
+    this.readInitialQueryParams();
+    this.store.dispatch(AssetsActions.loadListCategories());
+
+    this.subs.add(
+      this.search$.pipe(debounceTime(300), distinctUntilChanged()).subscribe((term) => {
+        this.searchText.set(term);
+        this.page.set(1);
+        this.syncUrlAndLoad();
+      }),
+    );
+
+    this.subs.add(
+      this.warrantyDays$.pipe(debounceTime(300), distinctUntilChanged()).subscribe((days) => {
+        this.warrantyDaysFilter.set(days);
+        this.page.set(1);
+        this.syncUrlAndLoad();
+      }),
+    );
+
+    this.loadAssets();
+  }
+
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+  }
+
+  protected setAssignedTab(tab: AssignedTab): void {
+    this.assignedTab.set(tab);
+    this.page.set(1);
+    this.syncUrlAndLoad();
+  }
+
+  protected onSearchInput(event: Event): void {
+    this.search$.next((event.target as HTMLInputElement).value);
+  }
+
+  protected onCategoryChange(event: Event): void {
+    const val = (event.target as HTMLSelectElement).value;
+    this.categoryFilter.set(val ? Number(val) : null);
+    this.page.set(1);
+    this.syncUrlAndLoad();
+  }
+
+  protected onStatusChange(event: Event): void {
+    const val = (event.target as HTMLSelectElement).value as AssetStatus | '';
+    this.statusFilter.set(val || null);
+    this.page.set(1);
+    this.syncUrlAndLoad();
+  }
+
+  protected onConditionChange(event: Event): void {
+    const val = (event.target as HTMLSelectElement).value as AssetCondition | '';
+    this.conditionFilter.set(val || null);
+    this.page.set(1);
+    this.syncUrlAndLoad();
+  }
+
+  protected onWarrantyDaysInput(event: Event): void {
+    const raw = (event.target as HTMLInputElement).value.trim();
+    const parsed = raw ? Number(raw) : null;
+    this.warrantyDays$.next(parsed && parsed > 0 ? parsed : null);
+  }
+
+  protected toggleSort(column: string): void {
+    if (this.sortBy() === column) {
+      this.sortDirection.update((dir) => (dir === 'asc' ? 'desc' : 'asc'));
+    } else {
+      this.sortBy.set(column);
+      this.sortDirection.set('asc');
+    }
+    this.page.set(1);
+    this.syncUrlAndLoad();
+  }
+
+  protected clearFilters(): void {
+    this.assignedTab.set('all');
+    this.searchText.set('');
+    this.categoryFilter.set(null);
+    this.statusFilter.set(null);
+    this.conditionFilter.set(null);
+    this.warrantyDaysFilter.set(null);
+    this.page.set(1);
+    this.syncUrlAndLoad();
+  }
+
+  protected onPageChange(nextPage: number): void {
+    this.page.set(nextPage);
+    this.syncUrlAndLoad();
+  }
+
+  protected onPageSizeChange(nextSize: number): void {
+    this.pageSize.set(nextSize);
+    this.page.set(1);
+    this.syncUrlAndLoad();
+  }
+
+  protected formatEnumLabel(value: string): string {
+    return value.replace(/([a-z])([A-Z])/g, '$1 $2');
+  }
+
+  // #endregion
+
+  // #region Private Methods
+
+  private readInitialQueryParams(): void {
+    const q = this.route.snapshot.queryParamMap;
+
+    const isAssigned = q.get('isAssigned');
+    if (isAssigned === 'true') {
+      this.assignedTab.set('assigned');
+    } else if (isAssigned === 'false') {
+      this.assignedTab.set('unassigned');
+    }
+
+    const search = q.get('search');
+    if (search) {
+      this.searchText.set(search);
+    }
+
+    const categoryId = Number(q.get('categoryId'));
+    if (Number.isFinite(categoryId) && categoryId > 0) {
+      this.categoryFilter.set(categoryId);
+    }
+
+    const status = q.get('status') as AssetStatus | null;
+    if (status && ASSET_STATUSES.includes(status)) {
+      this.statusFilter.set(status);
+    }
+
+    const condition = q.get('condition') as AssetCondition | null;
+    if (condition && ASSET_CONDITIONS.includes(condition)) {
+      this.conditionFilter.set(condition);
+    }
+
+    const warrantyDays = Number(q.get('warrantyExpiringInDays'));
+    if (Number.isFinite(warrantyDays) && warrantyDays > 0) {
+      this.warrantyDaysFilter.set(warrantyDays);
+    }
+
+    const page = Number(q.get('page'));
+    if (Number.isFinite(page) && page >= 1) {
+      this.page.set(page);
+    }
+
+    const pageSize = Number(q.get('pageSize'));
+    if (Number.isFinite(pageSize) && pageSize >= 1 && pageSize <= 100) {
+      this.pageSize.set(pageSize);
+    }
+
+    const sortBy = q.get('sortBy');
+    if (sortBy) {
+      this.sortBy.set(sortBy);
+    }
+
+    const sortDirection = q.get('sortDirection');
+    if (sortDirection === 'asc' || sortDirection === 'desc') {
+      this.sortDirection.set(sortDirection);
+    }
+  }
+
+  private syncUrlAndLoad(): void {
+    const tab = this.assignedTab();
+    const isAssigned = tab === 'assigned' ? 'true' : tab === 'unassigned' ? 'false' : null;
+
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        isAssigned,
+        search: this.searchText().trim() || null,
+        categoryId: this.categoryFilter(),
+        status: this.statusFilter(),
+        condition: this.conditionFilter(),
+        warrantyExpiringInDays: this.warrantyDaysFilter(),
+        page: this.page() > 1 ? this.page() : null,
+        pageSize: this.pageSize() !== 20 ? this.pageSize() : null,
+        sortBy: this.sortBy() !== 'createdon' ? this.sortBy() : null,
+        sortDirection: this.sortDirection() !== 'desc' ? this.sortDirection() : null,
+      },
+      replaceUrl: true,
+    });
+
+    this.loadAssets();
+  }
+
+  private loadAssets(): void {
+    const tab = this.assignedTab();
+    const isAssigned = tab === 'assigned' ? true : tab === 'unassigned' ? false : undefined;
+
+    this.store.dispatch(
+      AssetsActions.loadAssets({
+        query: {
+          page: this.page(),
+          pageSize: this.pageSize(),
+          search: this.searchText().trim() || undefined,
+          categoryId: this.categoryFilter() ?? undefined,
+          status: this.statusFilter() ?? undefined,
+          condition: this.conditionFilter() ?? undefined,
+          warrantyExpiringInDays: this.warrantyDaysFilter() ?? undefined,
+          isAssigned,
+          sortBy: this.sortBy(),
+          sortDirection: this.sortDirection(),
+        },
+      }),
+    );
+  }
+
+  // #endregion
+}

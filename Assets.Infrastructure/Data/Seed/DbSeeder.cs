@@ -28,10 +28,7 @@ public sealed class DbSeeder
 
     #region Constructor
 
-    public DbSeeder(
-        AssetsDbContext dbContext,
-        IClock clock,
-        IOptions<SeedOptions> seedOptions,
+    public DbSeeder(AssetsDbContext dbContext,IClock clock, IOptions<SeedOptions> seedOptions,
         ILogger<DbSeeder> logger)
     {
         _dbContext = dbContext;

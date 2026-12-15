@@ -1,0 +1,85 @@
+@if (loading()) {
+  <app-skeleton variant="table" [rows]="4" [columns]="6" />
+} @else if (paged(); as pagedAssign) {
+  @if (pagedAssign.items.length === 0) {
+    <p class="text-sm text-slate-500">This asset has not been assigned yet.</p>
+  } @else {
+    <div class="-mx-6 -my-6 overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-5 py-3 text-left">Employee</th>
+            <th class="px-4 py-3 text-left">Assigned</th>
+            <th class="px-4 py-3 text-left">Issue cond.</th>
+            <th class="px-4 py-3 text-left">Returned</th>
+            <th class="px-4 py-3 text-left">Return cond.</th>
+            <th class="px-5 py-3 text-left">Damage</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (a of pagedAssign.items; track a.id) {
+            <tr class="hover:bg-slate-50">
+              <td class="px-5 py-3.5">
+                <a
+                  [routerLink]="['/employees', a.employeeId]"
+                  class="font-medium text-indigo-600 hover:underline"
+                >
+                  {{ a.employeeName }}
+                </a>
+                <div class="text-xs text-slate-500">{{ a.employeeCode }} · {{ a.employeeDepartment }}</div>
+              </td>
+              <td class="px-4 py-3.5 whitespace-nowrap">
+                <div class="text-slate-900">{{ a.assignedOn | localDateTime }}</div>
+                <div class="text-xs text-slate-500">By {{ a.assignedByName }}</div>
+              </td>
+              <td class="px-4 py-3.5">
+                <app-condition-badge [condition]="a.conditionAtIssue" />
+              </td>
+              <td class="px-4 py-3.5 whitespace-nowrap">
+                @if (a.returnedOn) {
+                  <div class="text-slate-900">{{ a.returnedOn | localDateTime }}</div>
+                  @if (a.collectedByName) {
+                    <div class="text-xs text-slate-500">By {{ a.collectedByName }}</div>
+                  }
+                } @else {
+                  <span class="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+                    Active
+                  </span>
+                }
+              </td>
+              <td class="px-4 py-3.5">
+                @if (a.conditionAtReturn) {
+                  <app-condition-badge [condition]="a.conditionAtReturn" />
+                } @else {
+                  <span class="text-slate-400">—</span>
+                }
+              </td>
+              <td class="px-5 py-3.5">
+                @if (a.hasDamage) {
+                  <span class="inline-flex rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700">
+                    Yes
+                  </span>
+                  @if (a.damageNotes) {
+                    <p class="mt-1 max-w-xs text-xs text-slate-600">{{ a.damageNotes }}</p>
+                  }
+                } @else {
+                  <span class="text-xs text-slate-400">No</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <app-pagination
+        [page]="pagedAssign.page"
+        [pageSize]="pagedAssign.pageSize"
+        [totalCount]="pagedAssign.totalCount"
+        [totalPages]="pagedAssign.totalPages"
+        [hasPreviousPage]="pagedAssign.hasPreviousPage"
+        [hasNextPage]="pagedAssign.hasNextPage"
+        (pageChange)="pageChange.emit($event)"
+        (pageSizeChange)="pageSizeChange.emit($event)"
+      />
+    </div>
+  }
+}

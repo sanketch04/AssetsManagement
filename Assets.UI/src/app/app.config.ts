@@ -1,14 +1,42 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideEffects } from '@ngrx/effects';
+import { provideStore } from '@ngrx/store';
+import { provideStoreDevtools } from '@ngrx/store-devtools';
+import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
-import { routes } from './app.routes';
+import { AuthEffects } from './core/state/auth/auth.effects';
+import { authFeature } from './core/state/auth/auth.reducer';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
+    provideStore(
+      { [authFeature.name]: authFeature.reducer },
+      {
+        runtimeChecks: {
+          strictStateImmutability: isDevMode(),
+          strictActionImmutability: isDevMode(),
+          strictStateSerializability: isDevMode(),
+          // Image upload actions carry browser File objects which are not JSON-serializable.
+          strictActionSerializability: false,
+          strictActionWithinNgZone: isDevMode(),
+          strictActionTypeUniqueness: isDevMode(),
+        },
+      },
+    ),
+    provideEffects([AuthEffects]),
+    ...(isDevMode()
+      ? [
+          provideStoreDevtools({
+            maxAge: 25,
+            logOnly: false,
+          }),
+        ]
+      : []),
   ],
 };

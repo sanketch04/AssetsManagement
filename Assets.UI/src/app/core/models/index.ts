@@ -1,4 +1,5 @@
 export * from './enums.model';
+export * from './operation-status.model';
 export * from './api-response.model';
 export * from './auth.model';
 export * from './category.model';

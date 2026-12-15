@@ -2,15 +2,13 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
 import { roleGuard } from './core/guards/role.guard';
-import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 import { ShellComponent } from './layout/shell/shell.component';
 
 export const routes: Routes = [
   {
     path: 'login',
     canActivate: [guestGuard],
-    loadComponent: () =>
-      import('./features/auth/login/login.component').then((m) => m.LoginComponent),
+    loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },
   {
     path: '',
@@ -24,70 +22,32 @@ export const routes: Routes = [
       },
       {
         path: 'dashboard',
-        loadComponent: () =>
-          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+        loadChildren: () =>
+          import('./features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
       },
       {
         path: 'assets',
-        loadComponent: () =>
-          import('./features/assets/assets-list/assets-list.component').then(
-            (m) => m.AssetsListComponent,
-          ),
-      },
-      {
-        path: 'assets/new',
-        canDeactivate: [unsavedChangesGuard],
-        loadComponent: () =>
-          import('./features/assets/asset-form/asset-form.component').then(
-            (m) => m.AssetFormComponent,
-          ),
-      },
-      {
-        path: 'assets/:id/edit',
-        canDeactivate: [unsavedChangesGuard],
-        loadComponent: () =>
-          import('./features/assets/asset-form/asset-form.component').then(
-            (m) => m.AssetFormComponent,
-          ),
-      },
-      {
-        path: 'assets/:id',
-        loadComponent: () =>
-          import('./features/assets/asset-detail/asset-detail.component').then(
-            (m) => m.AssetDetailComponent,
-          ),
+        loadChildren: () => import('./features/assets/assets.routes').then((m) => m.ASSETS_ROUTES),
       },
       {
         path: 'assignments',
-        loadComponent: () =>
-          import('./features/assignments/assignments.component').then(
-            (m) => m.AssignmentsComponent,
-          ),
+        loadChildren: () =>
+          import('./features/assignments/assignments.routes').then((m) => m.ASSIGNMENTS_ROUTES),
       },
       {
         path: 'categories',
-        loadComponent: () =>
-          import('./features/categories/categories.component').then((m) => m.CategoriesComponent),
+        loadChildren: () =>
+          import('./features/categories/categories.routes').then((m) => m.CATEGORIES_ROUTES),
       },
       {
         path: 'employees',
-        loadComponent: () =>
-          import('./features/employees/employees-list/employees-list.component').then(
-            (m) => m.EmployeesListComponent,
-          ),
-      },
-      {
-        path: 'employees/:id',
-        loadComponent: () =>
-          import('./features/employees/employee-detail/employee-detail.component').then(
-            (m) => m.EmployeeDetailComponent,
-          ),
+        loadChildren: () =>
+          import('./features/employees/employees.routes').then((m) => m.EMPLOYEES_ROUTES),
       },
       {
         path: 'users',
         canActivate: [roleGuard('SuperAdmin')],
-        loadComponent: () =>
-          import('./features/users/users.component').then((m) => m.UsersComponent),
+        loadChildren: () => import('./features/users/users.routes').then((m) => m.USERS_ROUTES),
       },
     ],
   },
