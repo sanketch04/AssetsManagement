@@ -63,6 +63,7 @@
       />
     </div>
 
+    <!-- Category dropdown (default Laptop) -->
     <select
       [value]="categoryFilter() ?? ''"
       (change)="onCategoryChange($event)"
@@ -75,6 +76,7 @@
       }
     </select>
 
+    <!-- Status dropdown (default Available) -->
     <select
       [value]="statusFilter() ?? ''"
       (change)="onStatusChange($event)"

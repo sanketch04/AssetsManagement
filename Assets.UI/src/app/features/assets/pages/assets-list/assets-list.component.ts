@@ -58,14 +58,20 @@ export class AssetsListComponent implements OnInit, OnDestroy {
 
   protected readonly assignedTab = signal<AssignedTab>('all');
   protected readonly searchText = signal('');
+
   protected readonly categoryFilter = signal<number | null>(null);
   protected readonly statusFilter = signal<AssetStatus | null>(null);
+
   protected readonly conditionFilter = signal<AssetCondition | null>(null);
   protected readonly warrantyDaysFilter = signal<number | null>(null);
   protected readonly page = signal(1);
   protected readonly pageSize = signal(20);
   protected readonly sortBy = signal('createdon');
   protected readonly sortDirection = signal<'asc' | 'desc'>('desc');
+
+  private explicitCategoryInUrl = false;
+  private explicitStatusInUrl = false;
+  private defaultsApplied = false;
 
   protected readonly hasActiveFilters = computed(() =>
     Boolean(
@@ -102,6 +108,37 @@ export class AssetsListComponent implements OnInit, OnDestroy {
       }),
     );
 
+    // Apply defaults once categories are available, and set default status Available
+    const catSub = this.store.select(selectAssetCategories).subscribe((cats) => {
+      if (this.defaultsApplied) {
+        return;
+      }
+
+      // Default status -> Available (matched case-insensitively against ASSET_STATUSES)
+      if (!this.explicitStatusInUrl && this.statusFilter() === null) {
+        const available = ASSET_STATUSES.find(
+          (s) => String(s).toLowerCase() === 'available',
+        );
+        if (available) {
+          this.statusFilter.set(available);
+        }
+      }
+
+      // Default category -> Laptop (needs categories loaded to get its id)
+      if (cats.length) {
+        if (!this.explicitCategoryInUrl && this.categoryFilter() === null) {
+          const laptop = cats.find((c) => c.name.trim().toLowerCase() === 'laptop');
+          if (laptop) {
+            this.categoryFilter.set(laptop.id);
+          }
+        }
+        this.defaultsApplied = true;
+        this.page.set(1);
+        this.syncUrlAndLoad();
+      }
+    });
+    this.subs.add(catSub);
+
     this.loadAssets();
   }
 
@@ -121,14 +158,19 @@ export class AssetsListComponent implements OnInit, OnDestroy {
 
   protected onCategoryChange(event: Event): void {
     const val = (event.target as HTMLSelectElement).value;
+    this.explicitCategoryInUrl = true;
     this.categoryFilter.set(val ? Number(val) : null);
     this.page.set(1);
     this.syncUrlAndLoad();
   }
 
   protected onStatusChange(event: Event): void {
-    const val = (event.target as HTMLSelectElement).value as AssetStatus | '';
-    this.statusFilter.set(val || null);
+    const val = (event.target as HTMLSelectElement).value;
+    this.explicitStatusInUrl = true;
+    const matched = ASSET_STATUSES.find(
+      (s) => String(s).toLowerCase() === val.toLowerCase(),
+    );
+    this.statusFilter.set(matched ?? null);
     this.page.set(1);
     this.syncUrlAndLoad();
   }
@@ -160,10 +202,20 @@ export class AssetsListComponent implements OnInit, OnDestroy {
   protected clearFilters(): void {
     this.assignedTab.set('all');
     this.searchText.set('');
-    this.categoryFilter.set(null);
-    this.statusFilter.set(null);
     this.conditionFilter.set(null);
     this.warrantyDaysFilter.set(null);
+
+    const laptop = this.categories().find((c) => c.name.trim().toLowerCase() === 'laptop');
+    this.categoryFilter.set(laptop ? laptop.id : null);
+
+    const available = ASSET_STATUSES.find(
+      (s) => String(s).toLowerCase() === 'available',
+    );
+    this.statusFilter.set(available ?? null);
+
+    this.explicitCategoryInUrl = false;
+    this.explicitStatusInUrl = false;
+
     this.page.set(1);
     this.syncUrlAndLoad();
   }
@@ -204,12 +256,19 @@ export class AssetsListComponent implements OnInit, OnDestroy {
 
     const categoryId = Number(q.get('categoryId'));
     if (Number.isFinite(categoryId) && categoryId > 0) {
+      this.explicitCategoryInUrl = true;
       this.categoryFilter.set(categoryId);
     }
 
-    const status = q.get('status') as AssetStatus | null;
-    if (status && ASSET_STATUSES.includes(status)) {
-      this.statusFilter.set(status);
+    const statusParam = q.get('status');
+    if (statusParam) {
+      const matched = ASSET_STATUSES.find(
+        (s) => String(s).toLowerCase() === statusParam.toLowerCase(),
+      );
+      if (matched) {
+        this.explicitStatusInUrl = true;
+        this.statusFilter.set(matched);
+      }
     }
 
     const condition = q.get('condition') as AssetCondition | null;
