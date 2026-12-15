@@ -20,7 +20,7 @@ public sealed class ReturnAssetValidator : AbstractValidator<ReturnAssetDto>
             .When(x => x.HasDamage);
 
         RuleFor(x => x.ConditionAtReturn)
-            .Must(c => c is not (AssetCondition.New or AssetCondition.Good))
+            .Must(c => c is not (AssetCondition.New or AssetCondition.Good or AssetCondition.Refurbished))
             .WithMessage(AppMessages.DamagedConditionCannotBeGood)
             .When(x => x.HasDamage);
 

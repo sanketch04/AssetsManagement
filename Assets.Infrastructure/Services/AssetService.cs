@@ -173,7 +173,7 @@ public sealed class AssetService : IAssetService
             throw new BusinessRuleException(AppMessages.AssetCannotMarkRepaired);
         }
 
-        if (request.Condition is not (AssetCondition.New or AssetCondition.Good))
+        if (request.Condition is not (AssetCondition.New or AssetCondition.Good or AssetCondition.Refurbished))
         {
             throw new BusinessRuleException(AppMessages.AssetRepairedConditionInvalid);
         }
