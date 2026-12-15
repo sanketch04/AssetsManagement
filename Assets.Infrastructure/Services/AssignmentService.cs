@@ -220,7 +220,7 @@ public sealed class AssignmentService : IAssignmentService
         assignment.ReturnRemarks = string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim();
 
         assignment.Asset.CurrentCondition = request.ConditionAtReturn;
-        assignment.Asset.Status = request.ConditionAtReturn is AssetCondition.New or AssetCondition.Good
+        assignment.Asset.Status = request.ConditionAtReturn is AssetCondition.New or AssetCondition.Good or AssetCondition.Refurbished
             ? AssetStatus.Available
             : AssetStatus.UnderRepair;
     }
@@ -305,7 +305,7 @@ public sealed class AssignmentService : IAssignmentService
             throw new BusinessRuleException(AppMessages.DamageNotesRequired);
         }
 
-        if (request.ConditionAtReturn is AssetCondition.New or AssetCondition.Good)
+        if (request.ConditionAtReturn is AssetCondition.New or AssetCondition.Good or AssetCondition.Refurbished)
         {
             throw new BusinessRuleException(AppMessages.DamagedConditionCannotBeGood);
         }

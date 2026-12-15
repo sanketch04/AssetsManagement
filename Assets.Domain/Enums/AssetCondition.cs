@@ -6,5 +6,6 @@ public enum AssetCondition
     Good = 2,
     MinorDamage = 3,
     Damaged = 4,
-    NotWorking = 5
+    NotWorking = 5,
+    Refurbished = 6
 }
