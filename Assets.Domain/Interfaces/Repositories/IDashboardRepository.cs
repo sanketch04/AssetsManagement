@@ -12,7 +12,10 @@ public interface IDashboardRepository
     /// <summary>
     /// Computes aggregated dashboard metrics, breakdowns, warranty alerts, and recent activity feeds.
     /// </summary>
-    Task<DashboardSummaryDto> GetSummaryAsync(DateTime utcNow, CancellationToken cancellationToken = default);
+    Task<DashboardSummaryDto> GetSummaryAsync(
+        DateTime utcNow,
+        int? categoryId = null,
+        CancellationToken cancellationToken = default);
 
     #endregion
 }

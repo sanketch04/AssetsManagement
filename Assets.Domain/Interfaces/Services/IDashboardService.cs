@@ -12,7 +12,9 @@ public interface IDashboardService
     /// <summary>
     /// Retrieves the executive dashboard summary metrics and breakdowns.
     /// </summary>
-    Task<DashboardSummaryDto> GetSummaryAsync(CancellationToken cancellationToken = default);
+    Task<DashboardSummaryDto> GetSummaryAsync(
+        int? categoryId = null,
+        CancellationToken cancellationToken = default);
 
     #endregion
 }

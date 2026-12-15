@@ -1,11 +1,23 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { ChartData } from 'chart.js';
 import {
   AlertTriangle,
   Archive,
+  Check,
   CheckCircle2,
+  ChevronDown,
+  Filter,
   IndianRupee,
   LucideAngularModule,
   Package,
@@ -25,9 +37,11 @@ import { DashboardCategoryTableComponent } from '../../components/dashboard-cate
 import { DashboardOperationalListsComponent } from '../../components/dashboard-operational-lists/dashboard-operational-lists.component';
 import { DashboardActions } from '../../state/dashboard.actions';
 import {
+  selectDashboardCategories,
   selectDashboardError,
   selectDashboardLoading,
   selectDashboardSummary,
+  selectSelectedCategoryId,
 } from '../../state/dashboard.selectors';
 import {
   BAR_OPTIONS,
@@ -53,6 +67,10 @@ import {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [provideCharts(withDefaultRegisterables())],
+  host: {
+    '(document:click)': 'onDocumentClick($event)',
+    '(document:keydown.escape)': 'closeCategoryMenu()',
+  },
   templateUrl: './dashboard.component.html',
 })
 export class DashboardComponent implements OnInit {
@@ -60,6 +78,9 @@ export class DashboardComponent implements OnInit {
 
   protected readonly RefreshCw = RefreshCw;
   protected readonly Plus = Plus;
+  protected readonly Filter = Filter;
+  protected readonly ChevronDown = ChevronDown;
+  protected readonly Check = Check;
   protected readonly Package = Package;
   protected readonly UserCheck = UserCheck;
   protected readonly CheckCircle2 = CheckCircle2;
@@ -73,11 +94,24 @@ export class DashboardComponent implements OnInit {
   protected readonly barOptions = BAR_OPTIONS;
 
   private readonly store = inject(Store);
+  private readonly categoryMenuContainer =
+    viewChild<ElementRef<HTMLElement>>('categoryMenuContainer');
 
+  protected readonly categories = this.store.selectSignal(selectDashboardCategories);
+  protected readonly selectedCategoryId = this.store.selectSignal(selectSelectedCategoryId);
   protected readonly summary = this.store.selectSignal(selectDashboardSummary);
   protected readonly loading = this.store.selectSignal(selectDashboardLoading);
   protected readonly errorMessage = this.store.selectSignal(selectDashboardError);
+  protected readonly categoryMenuOpen = signal(false);
   protected readonly addModalOpen = signal(false);
+
+  protected readonly selectedCategoryLabel = computed(() => {
+    const id = this.selectedCategoryId();
+    if (id === null) {
+      return 'All Assets';
+    }
+    return this.categories().find((c) => c.id === id)?.name ?? 'Laptop';
+  });
 
   protected readonly statusChartData = computed<ChartData<'doughnut'>>(() => {
     const slices = this.summary()?.assetsByStatus ?? [];
@@ -115,11 +149,45 @@ export class DashboardComponent implements OnInit {
   // #region Public Methods
 
   ngOnInit(): void {
-    this.loadSummary();
+    this.store.dispatch(DashboardActions.initializeDashboard());
   }
 
   loadSummary(): void {
-    this.store.dispatch(DashboardActions.loadSummary());
+    this.store.dispatch(DashboardActions.loadSummary({ categoryId: this.selectedCategoryId() }));
+  }
+
+  protected toggleCategoryMenu(): void {
+    this.categoryMenuOpen.update((open) => !open);
+  }
+
+  protected closeCategoryMenu(): void {
+    this.categoryMenuOpen.set(false);
+  }
+
+  protected selectCategory(categoryId: number | null): void {
+    this.categoryMenuOpen.set(false);
+    if (this.selectedCategoryId() === categoryId) {
+      return;
+    }
+    this.store.dispatch(DashboardActions.selectCategory({ categoryId }));
+  }
+
+  protected onDocumentClick(event: MouseEvent): void {
+    if (!this.categoryMenuOpen()) {
+      return;
+    }
+    const container = this.categoryMenuContainer()?.nativeElement;
+    if (container && !container.contains(event.target as Node)) {
+      this.categoryMenuOpen.set(false);
+    }
+  }
+
+  protected assetQueryParams(extra?: Record<string, string | number>): Record<string, string | number> {
+    const categoryId = this.selectedCategoryId();
+    return {
+      ...(categoryId !== null ? { categoryId } : {}),
+      ...(extra ?? {}),
+    };
   }
 
   protected openAddModal(): void {
