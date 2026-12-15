@@ -79,7 +79,7 @@ All create/update/action modals and confirmation dialogs share one consistent `O
 
 ### Runtime Checks & DevTools
 
-In [app.config.ts](file:///c:/Users/HP/source/repos/AssetsManagement/Assets.UI/src/app/app.config.ts), NgRx runtime checks (`strictStateImmutability`, `strictActionImmutability`, `strictStateSerializability`, `strictActionWithinNgZone`, `strictActionTypeUniqueness`) and `@ngrx/store-devtools` are enabled in development mode (`isDevMode()`). Only `strictActionSerializability` is set to `false` because asset image uploads pass a browser `File` object through NgRx actions.
+In [app.config.ts](file:///c:/Users/HP/source/repos/AssetsManagement/Assets.UI/src/app/app.config.ts), NgRx runtime checks (`strictStateImmutability`, `strictActionImmutability`, `strictStateSerializability`, `strictActionTypeUniqueness`) and `@ngrx/store-devtools` are enabled in development mode (`isDevMode()`). `strictActionSerializability` is set to `false` because asset image uploads pass a browser `File` object through NgRx actions, and `strictActionWithinNgZone` is set to `false` because Angular 21 runs in zoneless mode without `zone.js`.
 
 ## Auth, Toasts & Error Handling
 
