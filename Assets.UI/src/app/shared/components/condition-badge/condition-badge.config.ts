@@ -14,6 +14,10 @@ export const CONDITION_MAP: Record<AssetCondition, ConditionConfig> = {
     label: 'Good',
     classes: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
   },
+  Refurbished: {
+    label: 'Refurbished',
+    classes: 'bg-teal-50 text-teal-700 ring-teal-600/20',
+  },
   MinorDamage: {
     label: 'Minor Damage',
     classes: 'bg-amber-50 text-amber-800 ring-amber-600/20',

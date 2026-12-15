@@ -66,7 +66,10 @@ export class CollectAssetModalComponent {
   protected readonly hasDamageChecked = signal(false);
 
   protected readonly willBecomeAvailable = computed(
-    () => this.selectedCondition() === 'New' || this.selectedCondition() === 'Good',
+    () =>
+      this.selectedCondition() === 'New' ||
+      this.selectedCondition() === 'Good' ||
+      this.selectedCondition() === 'Refurbished',
   );
 
   protected readonly form = this.fb.nonNullable.group({
@@ -131,7 +134,7 @@ export class CollectAssetModalComponent {
     if (checked) {
       damageCtrl.setValidators([Validators.required, Validators.maxLength(1000)]);
       const cond = this.form.controls.conditionAtReturn.value;
-      if (cond === 'New' || cond === 'Good') {
+      if (cond === 'New' || cond === 'Good' || cond === 'Refurbished') {
         this.form.controls.conditionAtReturn.setValue('MinorDamage');
         this.selectedCondition.set('MinorDamage');
       }
@@ -198,7 +201,7 @@ export class CollectAssetModalComponent {
       return 'Return date cannot be in the future.';
     }
     if (control.hasError('damagedGood')) {
-      return 'Condition cannot be New or Good when damage is reported.';
+      return 'Condition cannot be New, Good, or Refurbished when damage is reported.';
     }
     if (control.hasError('maxlength')) {
       return 'Cannot exceed 1000 characters.';
@@ -242,7 +245,7 @@ export class CollectAssetModalComponent {
     const condCtrl = this.form.controls.conditionAtReturn;
     const cond = condCtrl.value;
 
-    if (hasDamage && (cond === 'New' || cond === 'Good')) {
+    if (hasDamage && (cond === 'New' || cond === 'Good' || cond === 'Refurbished')) {
       condCtrl.setErrors({ damagedGood: true });
     } else if (condCtrl.hasError('damagedGood')) {
       condCtrl.setErrors(null);
