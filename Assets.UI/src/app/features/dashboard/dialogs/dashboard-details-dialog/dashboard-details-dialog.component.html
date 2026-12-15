@@ -1,0 +1,228 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [title]="title()"
+  [subtitle]="subtitle()"
+  size="xl"
+  (close)="closed.emit()"
+>
+  @if (loading()) {
+    <app-skeleton variant="table" [rows]="5" [columns]="5" />
+  } @else if (errorMessage(); as error) {
+    <div
+      role="alert"
+      class="flex flex-col items-center justify-center rounded-xl border border-red-200 bg-red-50/60 px-6 py-10 text-center"
+    >
+      <lucide-icon [img]="AlertCircle" class="h-8 w-8 text-red-500" />
+      <p class="mt-3 text-sm font-medium text-red-700">{{ error }}</p>
+      <button
+        type="button"
+        (click)="retry()"
+        class="mt-4 inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      >
+        <lucide-icon [img]="RefreshCw" class="h-4 w-4" />
+        Try again
+      </button>
+    </div>
+  } @else if (kind() === 'EMPLOYEES_HOLDING') {
+    @if (employeesList(); as employees) {
+      @if (employees.length === 0) {
+        <app-empty-state
+          icon="users"
+          [title]="emptyTitle()"
+          description="No active asset assignments match the current dashboard category."
+        />
+      } @else {
+        <div class="space-y-3">
+          @for (emp of employees; track emp.employeeId) {
+            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-semibold text-slate-900">{{ emp.employeeName }}</span>
+                    @if (emp.employeeCode) {
+                      <span class="rounded-md bg-slate-200/70 px-2 py-0.5 font-mono text-xs font-medium text-slate-700">
+                        {{ emp.employeeCode }}
+                      </span>
+                    }
+                  </div>
+                  @if (emp.department || emp.designation) {
+                    <p class="mt-0.5 text-xs text-slate-500">
+                      {{ emp.department }}
+                      @if (emp.department && emp.designation) {
+                        ·
+                      }
+                      {{ emp.designation }}
+                    </p>
+                  }
+                </div>
+                <span class="shrink-0 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
+                  {{ emp.assets.length }} {{ emp.assets.length === 1 ? 'asset' : 'assets' }}
+                </span>
+              </div>
+
+              <ul class="divide-y divide-slate-100">
+                @for (asset of emp.assets; track asset.id) {
+                  <li>
+                    <a
+                      [routerLink]="['/assets', asset.id]"
+                      class="flex flex-col gap-2 px-4 py-2.5 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="font-mono text-xs font-semibold text-indigo-700">{{ asset.assetTag }}</span>
+                          <span class="truncate text-sm font-medium text-slate-900">{{ asset.name }}</span>
+                        </div>
+                        <p class="mt-0.5 text-xs text-slate-500">
+                          {{ asset.categoryName }} · {{ asset.brand }} {{ asset.model }} · {{ asset.location }}
+                        </p>
+                      </div>
+                      <div class="flex shrink-0 items-center gap-2">
+                        <app-condition-badge [condition]="asset.currentCondition" />
+                      </div>
+                    </a>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      }
+    }
+  } @else if (assetsPaged(); as paged) {
+    @if (paged.items.length === 0) {
+      <app-empty-state
+        icon="package"
+        [title]="emptyTitle()"
+        description="There are no matching assets for the selected scope."
+      />
+    } @else {
+      <!-- Desktop / tablet table -->
+      <div class="hidden overflow-hidden rounded-xl border border-slate-200 md:block">
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <tr>
+                <th scope="col" class="px-3.5 py-2.5 text-left">Asset</th>
+                <th scope="col" class="px-3.5 py-2.5 text-left">Name</th>
+                <th scope="col" class="px-3.5 py-2.5 text-left">Category</th>
+                <th scope="col" class="px-3.5 py-2.5 text-left">Serial #</th>
+                <th scope="col" class="px-3.5 py-2.5 text-left">Status</th>
+                <th scope="col" class="px-3.5 py-2.5 text-left">Condition</th>
+                <th scope="col" class="px-3.5 py-2.5 text-right">Cost</th>
+                <th scope="col" class="px-3.5 py-2.5 text-left">Location</th>
+                <th scope="col" class="px-3.5 py-2.5 text-left">Assignee</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 bg-white">
+              @for (asset of paged.items; track asset.id) {
+                <tr class="hover:bg-slate-50">
+                  <td class="px-3.5 py-2.5 whitespace-nowrap">
+                    <a
+                      [routerLink]="['/assets', asset.id]"
+                      class="font-mono text-xs font-semibold text-indigo-700 hover:underline focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                      {{ asset.assetTag }}
+                    </a>
+                    <div class="text-[11px] text-slate-400">{{ asset.purchaseDate | localDate }}</div>
+                  </td>
+                  <td class="px-3.5 py-2.5">
+                    <a
+                      [routerLink]="['/assets', asset.id]"
+                      class="font-medium text-slate-900 hover:text-indigo-600 hover:underline"
+                    >
+                      {{ asset.name }}
+                    </a>
+                    <div class="text-xs text-slate-500">{{ asset.brand }} · {{ asset.model }}</div>
+                  </td>
+                  <td class="px-3.5 py-2.5 whitespace-nowrap text-slate-700">{{ asset.categoryName }}</td>
+                  <td class="px-3.5 py-2.5 whitespace-nowrap font-mono text-xs text-slate-600">
+                    {{ asset.serialNumber || '—' }}
+                  </td>
+                  <td class="px-3.5 py-2.5 whitespace-nowrap">
+                    <app-status-badge [status]="asset.status" />
+                  </td>
+                  <td class="px-3.5 py-2.5 whitespace-nowrap">
+                    <app-condition-badge [condition]="asset.currentCondition" />
+                  </td>
+                  <td class="px-3.5 py-2.5 whitespace-nowrap text-right font-medium text-slate-900 tabular-nums">
+                    {{ asset.cost | money }}
+                  </td>
+                  <td class="px-3.5 py-2.5 whitespace-nowrap text-slate-600">{{ asset.location }}</td>
+                  <td class="px-3.5 py-2.5 whitespace-nowrap">
+                    @if (asset.currentHolderName) {
+                      <div class="text-xs font-medium text-slate-900">{{ asset.currentHolderName }}</div>
+                      <div class="text-[11px] text-slate-500">{{ asset.currentHolderEmployeeCode }}</div>
+                    } @else {
+                      <span class="text-xs text-slate-400">Unassigned</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Mobile stacked cards -->
+      <div class="space-y-3 md:hidden">
+        @for (asset of paged.items; track asset.id) {
+          <a
+            [routerLink]="['/assets', asset.id]"
+            class="block rounded-xl border border-slate-200 bg-white p-3.5 transition-colors hover:border-indigo-300 hover:bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <span class="font-mono text-xs font-semibold text-indigo-700">{{ asset.assetTag }}</span>
+                <p class="mt-0.5 truncate text-sm font-medium text-slate-900">{{ asset.name }}</p>
+                <p class="text-xs text-slate-500">{{ asset.brand }} · {{ asset.model }}</p>
+              </div>
+              <span class="shrink-0 text-sm font-semibold text-slate-900 tabular-nums">
+                {{ asset.cost | money }}
+              </span>
+            </div>
+
+            <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+              <app-status-badge [status]="asset.status" />
+              <app-condition-badge [condition]="asset.currentCondition" />
+            </div>
+
+            <div class="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-slate-600">
+              <div>
+                <span class="text-slate-400">Category:</span> {{ asset.categoryName }}
+              </div>
+              <div class="truncate">
+                <span class="text-slate-400">Serial:</span>
+                <span class="font-mono">{{ asset.serialNumber || '—' }}</span>
+              </div>
+              <div class="inline-flex items-center gap-1 truncate">
+                <lucide-icon [img]="MapPin" class="h-3 w-3 shrink-0 text-slate-400" />
+                <span class="truncate">{{ asset.location }}</span>
+              </div>
+              <div class="truncate">
+                <span class="text-slate-400">Holder:</span>
+                {{ asset.currentHolderName || 'Unassigned' }}
+              </div>
+            </div>
+          </a>
+        }
+      </div>
+    }
+  }
+
+  @if (!loading() && !errorMessage() && kind() !== 'EMPLOYEES_HOLDING' && assetsPaged(); as paged) {
+    @if (paged.totalCount > paged.pageSize || paged.page > 1) {
+      <div modal-footer class="shrink-0 border-t border-slate-200 bg-slate-50/60 px-6 py-3">
+        <app-pagination
+          [page]="paged.page"
+          [pageSize]="paged.pageSize"
+          [totalCount]="paged.totalCount"
+          [totalPages]="paged.totalPages"
+          [hasPreviousPage]="paged.hasPreviousPage"
+          [hasNextPage]="paged.hasNextPage"
+          (pageChange)="onPageChange($event)"
+          (pageSizeChange)="onPageSizeChange($event)"
+        />
+      </div>
+    }
+  }
+</app-modal>

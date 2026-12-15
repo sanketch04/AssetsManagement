@@ -35,6 +35,8 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { AssetFormModalComponent } from '../../../assets/dialogs/asset-form-modal/asset-form-modal.component';
 import { DashboardCategoryTableComponent } from '../../components/dashboard-category-table/dashboard-category-table.component';
 import { DashboardOperationalListsComponent } from '../../components/dashboard-operational-lists/dashboard-operational-lists.component';
+import { DashboardDetailsKind } from '../../dialogs/dashboard-details-dialog/dashboard-details.model';
+import { DashboardDetailsDialogComponent } from '../../dialogs/dashboard-details-dialog/dashboard-details-dialog.component';
 import { DashboardActions } from '../../state/dashboard.actions';
 import {
   selectDashboardCategories,
@@ -64,6 +66,7 @@ import {
     DashboardCategoryTableComponent,
     DashboardOperationalListsComponent,
     AssetFormModalComponent,
+    DashboardDetailsDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [provideCharts(withDefaultRegisterables())],
@@ -104,6 +107,27 @@ export class DashboardComponent implements OnInit {
   protected readonly errorMessage = this.store.selectSignal(selectDashboardError);
   protected readonly categoryMenuOpen = signal(false);
   protected readonly addModalOpen = signal(false);
+  protected readonly detailsModalOpen = signal(false);
+  protected readonly detailsKind = signal<DashboardDetailsKind | null>(null);
+
+  protected readonly detailsCardCount = computed(() => {
+    const totals = this.summary()?.totals;
+    if (!totals) {
+      return 0;
+    }
+    switch (this.detailsKind()) {
+      case 'UNDER_REPAIR':
+        return totals.underRepairAssets;
+      case 'DAMAGED':
+        return totals.damagedAssets;
+      case 'RETIRED':
+        return totals.retiredAssets;
+      case 'EMPLOYEES_HOLDING':
+        return totals.employeesHoldingAssets;
+      default:
+        return 0;
+    }
+  });
 
   protected readonly selectedCategoryLabel = computed(() => {
     const id = this.selectedCategoryId();
@@ -192,6 +216,15 @@ export class DashboardComponent implements OnInit {
 
   protected openAddModal(): void {
     this.addModalOpen.set(true);
+  }
+
+  protected openDetailsModal(kind: DashboardDetailsKind): void {
+    this.detailsKind.set(kind);
+    this.detailsModalOpen.set(true);
+  }
+
+  protected closeDetailsModal(): void {
+    this.detailsModalOpen.set(false);
   }
 
   protected onAssetCreated(): void {

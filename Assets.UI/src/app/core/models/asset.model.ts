@@ -63,6 +63,7 @@ export interface AssetFilterRequest extends PagedRequest {
   warrantyExpiringInDays?: number;
   assignedEmployeeId?: number;
   isAssigned?: boolean;
+  isDamaged?: boolean;
 }
 
 export interface CreateAssetDto {
