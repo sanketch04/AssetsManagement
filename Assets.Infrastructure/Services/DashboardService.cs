@@ -26,9 +26,11 @@ public sealed class DashboardService : IDashboardService
 
     #region Public Methods
 
-    public Task<DashboardSummaryDto> GetSummaryAsync(CancellationToken cancellationToken = default)
+    public Task<DashboardSummaryDto> GetSummaryAsync(
+        int? categoryId = null,
+        CancellationToken cancellationToken = default)
     {
-        return _unitOfWork.Dashboard.GetSummaryAsync(_clock.UtcNow, cancellationToken);
+        return _unitOfWork.Dashboard.GetSummaryAsync(_clock.UtcNow, categoryId, cancellationToken);
     }
 
     #endregion
