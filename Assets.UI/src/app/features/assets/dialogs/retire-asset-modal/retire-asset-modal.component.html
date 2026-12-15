@@ -1,0 +1,58 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [title]="'Retire ' + asset().assetTag"
+  subtitle="Permanently retire this asset from active service"
+  size="sm"
+  [dirty]="form.dirty"
+  (close)="closed.emit()"
+>
+  <div class="mb-4 flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+    <lucide-icon [img]="AlertTriangle" class="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+    <p>Retiring an asset cannot be undone. Retired assets become read-only and cannot be assigned or edited.</p>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
+    @if (formError()) {
+      <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+        {{ formError() }}
+      </div>
+    }
+
+    <div>
+      <label for="retire-reason" class="block text-sm font-medium text-slate-700">
+        Reason <span class="text-red-500">*</span>
+      </label>
+      <textarea
+        id="retire-reason"
+        rows="3"
+        formControlName="reason"
+        placeholder="e.g. End of life, beyond economical repair..."
+        class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+      ></textarea>
+      @if (getError(); as err) {
+        <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+      }
+    </div>
+
+    <div class="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
+      <button
+        type="button"
+        [disabled]="submitting()"
+        (click)="closed.emit()"
+        class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        [disabled]="submitting()"
+        class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 disabled:opacity-60"
+      >
+        @if (submitting()) {
+          <lucide-icon [img]="Loader2" class="h-4 w-4 animate-spin" />
+        }
+        Retire asset
+      </button>
+    </div>
+  </form>
+</app-modal>

@@ -8,70 +8,27 @@ import {
   inject,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { LucideAngularModule, X } from 'lucide-angular';
+import { FOCUSABLE_SELECTOR, ModalSize, SIZE_CLASSES } from './modal.config';
 
-export type ModalSize = 'sm' | 'md' | 'lg' | 'xl';
-
-const SIZE_CLASSES: Record<ModalSize, string> = {
-  sm: 'max-w-md',
-  md: 'max-w-lg',
-  lg: 'max-w-2xl',
-  xl: 'max-w-4xl',
-};
-
-const FOCUSABLE_SELECTOR =
-  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+export type { ModalSize } from './modal.config';
 
 @Component({
   selector: 'app-modal',
   standalone: true,
   imports: [LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @if (isOpen()) {
-      <div
-        class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-[1px]"
-        role="dialog"
-        aria-modal="true"
-        [attr.aria-label]="title()"
-        (click)="onBackdropClick($event)"
-      >
-        <div
-          #dialogPanel
-          tabindex="-1"
-          class="relative w-full rounded-xl border border-slate-200 bg-white shadow-xl focus:outline-none"
-          [class]="sizeClass()"
-          (click)="$event.stopPropagation()"
-        >
-          <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
-            <div class="min-w-0">
-              <h2 class="text-base font-semibold text-slate-900">{{ title() }}</h2>
-              @if (subtitle()) {
-                <p class="mt-0.5 text-sm text-slate-500">{{ subtitle() }}</p>
-              }
-            </div>
-            <button
-              type="button"
-              (click)="close.emit()"
-              aria-label="Close modal"
-              class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            >
-              <lucide-icon [img]="X" class="h-4 w-4" />
-            </button>
-          </div>
-
-          <div class="max-h-[calc(100vh-11rem)] overflow-y-auto px-6 py-5">
-            <ng-content />
-          </div>
-        </div>
-      </div>
-    }
-  `,
+  templateUrl: './modal.component.html',
 })
 export class ModalComponent implements OnDestroy {
   // #region Fields
+
+  private static nextId = 1;
+  private static readonly openStack: ModalComponent[] = [];
+  private static savedBodyOverflow = '';
 
   protected readonly X = X;
   private readonly hostEl = inject(ElementRef<HTMLElement>);
@@ -81,11 +38,14 @@ export class ModalComponent implements OnDestroy {
   readonly subtitle = input<string | null>(null);
   readonly size = input<ModalSize>('md');
   readonly dirty = input(false);
+  readonly emitCloseWhenDirty = input(false);
 
   readonly close = output<void>();
 
+  protected readonly titleId = signal(`app-modal-title-${ModalComponent.nextId++}`);
   private readonly dialogPanel = viewChild<ElementRef<HTMLElement>>('dialogPanel');
   private previousFocus: HTMLElement | null = null;
+  private stacked = false;
 
   // #endregion
 
@@ -94,6 +54,7 @@ export class ModalComponent implements OnDestroy {
   constructor() {
     effect(() => {
       if (this.isOpen()) {
+        this.pushOpenStack();
         this.previousFocus = document.activeElement as HTMLElement | null;
         queueMicrotask(() => {
           const panel = this.dialogPanel()?.nativeElement;
@@ -104,6 +65,7 @@ export class ModalComponent implements OnDestroy {
           (firstFocusable ?? panel).focus();
         });
       } else {
+        this.popOpenStack();
         this.restoreFocus();
       }
     });
@@ -114,12 +76,13 @@ export class ModalComponent implements OnDestroy {
   // #region Public Methods
 
   ngOnDestroy(): void {
+    this.popOpenStack();
     this.restoreFocus();
   }
 
   @HostListener('document:keydown.escape', ['$event'])
   onEscapeKey(event: Event): void {
-    if (!this.isOpen()) {
+    if (!this.isTopMostModal()) {
       return;
     }
     event.stopPropagation();
@@ -128,7 +91,7 @@ export class ModalComponent implements OnDestroy {
 
   @HostListener('document:keydown.tab', ['$event'])
   onTabKey(event: Event): void {
-    if (!this.isOpen()) {
+    if (!this.isTopMostModal()) {
       return;
     }
 
@@ -175,7 +138,7 @@ export class ModalComponent implements OnDestroy {
     if (event.target !== event.currentTarget) {
       return;
     }
-    if (!this.dirty()) {
+    if (!this.dirty() || this.emitCloseWhenDirty()) {
       this.close.emit();
     }
   }
@@ -184,11 +147,45 @@ export class ModalComponent implements OnDestroy {
 
   // #region Private Methods
 
-  private restoreFocus(): void {
-    if (this.previousFocus && typeof this.previousFocus.focus === 'function') {
-      this.previousFocus.focus();
-      this.previousFocus = null;
+  private isTopMostModal(): boolean {
+    return this.isOpen() && ModalComponent.openStack.at(-1) === this;
+  }
+
+  private pushOpenStack(): void {
+    if (this.stacked) {
+      return;
     }
+    if (ModalComponent.openStack.length === 0) {
+      ModalComponent.savedBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    ModalComponent.openStack.push(this);
+    this.stacked = true;
+  }
+
+  private popOpenStack(): void {
+    if (!this.stacked) {
+      return;
+    }
+    const index = ModalComponent.openStack.indexOf(this);
+    if (index !== -1) {
+      ModalComponent.openStack.splice(index, 1);
+    }
+    this.stacked = false;
+    if (ModalComponent.openStack.length === 0) {
+      document.body.style.overflow = ModalComponent.savedBodyOverflow;
+    }
+  }
+
+  private restoreFocus(): void {
+    if (
+      this.previousFocus &&
+      typeof this.previousFocus.focus === 'function' &&
+      document.contains(this.previousFocus)
+    ) {
+      this.previousFocus.focus();
+    }
+    this.previousFocus = null;
   }
 
   // #endregion

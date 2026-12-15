@@ -1,0 +1,50 @@
+<section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+  <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+    <div>
+      <h2 class="text-sm font-semibold text-slate-900">Category breakdown</h2>
+      <p class="mt-0.5 text-xs text-slate-500">Asset counts and total cost by category</p>
+    </div>
+  </div>
+
+  @if (rows().length === 0) {
+    <div class="p-6 text-center text-sm text-slate-500">No active categories found.</div>
+  } @else {
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-5 py-3 text-left">Category</th>
+            <th class="px-4 py-3 text-right">Total</th>
+            <th class="px-4 py-3 text-right">Available</th>
+            <th class="px-4 py-3 text-right">In use</th>
+            <th class="px-4 py-3 text-right">Under repair</th>
+            <th class="px-4 py-3 text-right">Retired</th>
+            <th class="px-5 py-3 text-right">Total cost</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (row of rows(); track row.categoryId) {
+            <tr class="hover:bg-slate-50">
+              <td class="px-5 py-3 font-medium text-slate-900">
+                <a
+                  [routerLink]="['/assets']"
+                  [queryParams]="{ categoryId: row.categoryId }"
+                  class="hover:text-indigo-600 hover:underline"
+                >
+                  {{ row.categoryName }}
+                </a>
+                <span class="ml-1.5 text-xs font-normal text-slate-400">{{ row.categoryCode }}</span>
+              </td>
+              <td class="px-4 py-3 text-right font-medium text-slate-900 tabular-nums">{{ row.total }}</td>
+              <td class="px-4 py-3 text-right text-emerald-700 tabular-nums">{{ row.available }}</td>
+              <td class="px-4 py-3 text-right text-blue-700 tabular-nums">{{ row.inUse }}</td>
+              <td class="px-4 py-3 text-right text-amber-700 tabular-nums">{{ row.underRepair }}</td>
+              <td class="px-4 py-3 text-right text-slate-500 tabular-nums">{{ row.retired }}</td>
+              <td class="px-5 py-3 text-right font-medium text-slate-900 tabular-nums">{{ row.totalCost | money }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

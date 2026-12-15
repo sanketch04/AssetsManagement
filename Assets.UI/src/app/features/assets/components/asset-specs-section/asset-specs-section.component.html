@@ -1,0 +1,96 @@
+<section class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+  <h2 class="text-base font-semibold text-slate-900">{{ category().name }} specifications</h2>
+  @if (category().fields.length === 0) {
+    <p class="mt-2 text-sm text-slate-500">No custom specification fields configured for this category.</p>
+  } @else {
+    <div [formGroup]="specsGroup()" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      @for (field of category().fields; track field.key) {
+        <div>
+          @switch (field.type) {
+            @case ('boolean') {
+              <div class="flex h-full items-center pt-5">
+                <label class="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    [formControlName]="field.key"
+                    class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span>
+                    {{ field.label }}
+                    @if (field.required) {
+                      <span class="text-red-500">*</span>
+                    }
+                  </span>
+                </label>
+              </div>
+            }
+            @case ('select') {
+              <label [for]="'spec-' + field.key" class="block text-sm font-medium text-slate-700">
+                {{ field.label }}
+                @if (field.required) {
+                  <span class="text-red-500">*</span>
+                }
+              </label>
+              <select
+                [id]="'spec-' + field.key"
+                [formControlName]="field.key"
+                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              >
+                <option value="">Select...</option>
+                @for (opt of field.options ?? []; track opt) {
+                  <option [value]="opt">{{ opt }}</option>
+                }
+              </select>
+            }
+            @case ('number') {
+              <label [for]="'spec-' + field.key" class="block text-sm font-medium text-slate-700">
+                {{ field.label }}
+                @if (field.required) {
+                  <span class="text-red-500">*</span>
+                }
+              </label>
+              <input
+                [id]="'spec-' + field.key"
+                type="number"
+                step="any"
+                [formControlName]="field.key"
+                class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+            }
+            @case ('date') {
+              <label [for]="'spec-' + field.key" class="block text-sm font-medium text-slate-700">
+                {{ field.label }}
+                @if (field.required) {
+                  <span class="text-red-500">*</span>
+                }
+              </label>
+              <input
+                [id]="'spec-' + field.key"
+                type="date"
+                [formControlName]="field.key"
+                class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+            }
+            @default {
+              <label [for]="'spec-' + field.key" class="block text-sm font-medium text-slate-700">
+                {{ field.label }}
+                @if (field.required) {
+                  <span class="text-red-500">*</span>
+                }
+              </label>
+              <input
+                [id]="'spec-' + field.key"
+                type="text"
+                [formControlName]="field.key"
+                class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+            }
+          }
+          @if (getSpecError(field.key, field.label); as err) {
+            <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+          }
+        </div>
+      }
+    </div>
+  }
+</section>

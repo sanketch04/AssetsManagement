@@ -1,6 +1,6 @@
 export type AssetStatus = 'Available' | 'Assigned' | 'UnderRepair' | 'Retired';
 
-export type AssetCondition = 'New' | 'Good' | 'MinorDamage' | 'Damaged' | 'NotWorking';
+export type AssetCondition = 'New' | 'Good' | 'Refurbished' | 'MinorDamage' | 'Damaged' | 'NotWorking';
 
 export type AssetHistoryEventType =
   | 'Created'
@@ -27,9 +27,10 @@ export const ASSET_STATUSES: readonly AssetStatus[] = [
 export const ASSET_CONDITIONS: readonly AssetCondition[] = [
   'New',
   'Good',
+  'Refurbished',
   'MinorDamage',
   'Damaged',
   'NotWorking',
 ];
 
-export const REPAIRED_CONDITIONS: readonly AssetCondition[] = ['New', 'Good'];
+export const REPAIRED_CONDITIONS: readonly AssetCondition[] = ['New', 'Good', 'Refurbished'];
