@@ -24,7 +24,8 @@ export const appConfig: ApplicationConfig = {
           strictStateSerializability: isDevMode(),
           // Image upload actions carry browser File objects which are not JSON-serializable.
           strictActionSerializability: false,
-          strictActionWithinNgZone: isDevMode(),
+          // Angular 21 runs without zone.js (zoneless), so actions execute outside NgZone.
+          strictActionWithinNgZone: false,
           strictActionTypeUniqueness: isDevMode(),
         },
       },
