@@ -30,7 +30,7 @@ public static class DependencyInjection
         services.AddDbContext<AssetsDbContext>(options =>
             options.UseSqlServer(connectionString, sqlOptions => sqlOptions.EnableRetryOnFailure()));
 
-        services.AddAutoMapper(typeof(AssetProfile).Assembly);
+        services.AddAutoMapper(cfg => { }, typeof(AssetProfile).Assembly);
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
