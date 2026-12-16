@@ -20,6 +20,10 @@ public sealed class EmployeeAssetItemDto
 
     public string CategoryName { get; set; } = string.Empty;
 
+    public bool IsClientAsset { get; set; }
+
+    public string? ClientName { get; set; }
+
     public string? SerialNumber { get; set; }
 
     public decimal Cost { get; set; }

@@ -32,7 +32,7 @@ public sealed class AssetRepository : GenericRepository<Asset>, IAssetRepository
         AssetFilterRequest filter,
         CancellationToken cancellationToken = default)
     {
-        var query = ApplyFilters(DbSet.AsNoTracking(), filter);
+        var query = ApplyFilters(DbSet.AsNoTracking().WhereInScope(filter.Scope, filter.ClientId), filter);
         query = ApplySorting(query, filter.SortBy, filter.SortDirection);
 
         var totalCount = await query.CountAsync(cancellationToken);
@@ -50,6 +50,10 @@ public sealed class AssetRepository : GenericRepository<Asset>, IAssetRepository
                 CategoryId = a.CategoryId,
                 CategoryName = a.Category.Name,
                 CategoryCode = a.Category.Code,
+                ClientId = a.ClientId,
+                ClientName = a.Client != null ? a.Client.Name : null,
+                ClientCode = a.Client != null ? a.Client.Code : null,
+                IsClientAsset = a.ClientId != null,
                 PurchaseDate = a.PurchaseDate,
                 Cost = a.Cost,
                 WarrantyExpiryDate = a.WarrantyExpiryDate,
@@ -83,6 +87,7 @@ public sealed class AssetRepository : GenericRepository<Asset>, IAssetRepository
     {
         return DbSet.AsNoTracking()
             .Include(a => a.Category)
+            .Include(a => a.Client)
             .Include(a => a.Assignments.Where(asn => asn.ReturnedOn == null))
                 .ThenInclude(asn => asn.Employee)
             .Include(a => a.Assignments.Where(asn => asn.ReturnedOn == null))
@@ -94,6 +99,7 @@ public sealed class AssetRepository : GenericRepository<Asset>, IAssetRepository
     {
         return DbSet
             .Include(a => a.Category)
+            .Include(a => a.Client)
             .FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
     }
 
@@ -116,10 +122,14 @@ public sealed class AssetRepository : GenericRepository<Asset>, IAssetRepository
             .AnyAsync(a => a.AssetId == assetId, cancellationToken);
     }
 
-    public async Task<string> GenerateNextAssetTagAsync(string categoryCode, CancellationToken cancellationToken = default)
+    public async Task<string> GenerateNextAssetTagAsync(
+        string categoryCode,
+        bool isClientAsset = false,
+        CancellationToken cancellationToken = default)
     {
         var normalizedCode = categoryCode.Trim().ToUpperInvariant();
-        var prefix = $"AST-{normalizedCode}-";
+        var tagPrefix = isClientAsset ? "CLT" : "AST";
+        var prefix = $"{tagPrefix}-{normalizedCode}-";
 
         // Ignore soft-delete filters so retired or deleted asset tags are never reused.
         var existingTags = await DbSet.IgnoreQueryFilters()

@@ -34,16 +34,39 @@
           <dt class="text-xs text-slate-500">Category</dt>
           <dd class="mt-0.5 font-medium text-slate-900">{{ asset().categoryName }} ({{ asset().categoryCode }})</dd>
         </div>
-        <div>
-          <dt class="text-xs text-slate-500">Cost</dt>
-          <dd class="mt-0.5 font-semibold text-slate-900 tabular-nums">{{ asset().cost | money }}</dd>
-        </div>
+        @if (asset().isClientAsset) {
+          <div>
+            <dt class="text-xs text-slate-500">Client</dt>
+            <dd class="mt-0.5 font-medium text-slate-900">
+              @if (asset().clientId && asset().clientName) {
+                <a
+                  [routerLink]="['/clients', asset().clientId]"
+                  class="text-teal-700 hover:text-teal-900 hover:underline"
+                >
+                  {{ asset().clientName }}
+                </a>
+                @if (asset().clientCode) {
+                  <span class="ml-1 font-mono text-xs text-slate-400">({{ asset().clientCode }})</span>
+                }
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+        } @else {
+          <div>
+            <dt class="text-xs text-slate-500">Cost</dt>
+            <dd class="mt-0.5 font-semibold text-slate-900 tabular-nums">{{ asset().cost | money }}</dd>
+          </div>
+        }
         <div>
           <dt class="text-xs text-slate-500">Location</dt>
           <dd class="mt-0.5 font-medium text-slate-900">{{ asset().location }}</dd>
         </div>
         <div>
-          <dt class="text-xs text-slate-500">Purchase date</dt>
+          <dt class="text-xs text-slate-500">
+            {{ asset().isClientAsset ? 'Received date' : 'Purchase date' }}
+          </dt>
           <dd class="mt-0.5 font-medium text-slate-900">{{ asset().purchaseDate | localDate }}</dd>
         </div>
         <div>

@@ -43,20 +43,22 @@ public sealed class DbSeeder
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
-        if (await _dbContext.Users.IgnoreQueryFilters().AnyAsync(cancellationToken))
-        {
-            _logger.LogInformation("Database already seeded. Skipping seed.");
-            return;
-        }
-
         var now = _clock.UtcNow;
 
-        var (superAdmin, sampleAdmin) = await SeedUsersAsync(now, cancellationToken);
-        var categories = await SeedCategoriesAsync(superAdmin.Id, now, cancellationToken);
-        var employees = await SeedEmployeesAsync(superAdmin.Id, now, cancellationToken);
-        await SeedAssetsWorkflowAsync(categories, employees, superAdmin, sampleAdmin, now, cancellationToken);
+        if (!await _dbContext.Users.IgnoreQueryFilters().AnyAsync(cancellationToken))
+        {
+            var (superAdmin, sampleAdmin) = await SeedUsersAsync(now, cancellationToken);
+            var categories = await SeedCategoriesAsync(superAdmin.Id, now, cancellationToken);
+            var employees = await SeedEmployeesAsync(superAdmin.Id, now, cancellationToken);
+            await SeedAssetsWorkflowAsync(categories, employees, superAdmin, sampleAdmin, now, cancellationToken);
+            _logger.LogInformation("Core seed data created successfully.");
+        }
 
-        _logger.LogInformation("Seed data created successfully.");
+        if (!await _dbContext.Clients.IgnoreQueryFilters().AnyAsync(cancellationToken))
+        {
+            await SeedClientWorkflowAsync(now, cancellationToken);
+            _logger.LogInformation("Client assets seed data created successfully.");
+        }
     }
 
     #endregion
@@ -548,6 +550,218 @@ public sealed class DbSeeder
     private static object Field(string key, string label, string type, bool required, string[]? options = null)
     {
         return new { key, label, type, required, options };
+    }
+
+    private async Task SeedClientWorkflowAsync(DateTime now, CancellationToken cancellationToken)
+    {
+        var actor = await _dbContext.Users.AsNoTracking()
+            .OrderBy(u => u.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (actor is null)
+        {
+            return;
+        }
+
+        var categories = await _dbContext.Categories.AsNoTracking()
+            .Where(c => c.IsActive)
+            .ToDictionaryAsync(c => c.Code, c => c, cancellationToken);
+
+        var employees = await _dbContext.Employees.AsNoTracking()
+            .Where(e => e.IsActive)
+            .OrderBy(e => e.Id)
+            .Take(8)
+            .ToListAsync(cancellationToken);
+
+        if (categories.Count == 0 || employees.Count < 4)
+        {
+            return;
+        }
+
+        var clients = new List<Client>
+        {
+            new()
+            {
+                Code = "CLI-1",
+                Name = "Acme FinTech Pvt Ltd",
+                ContactPersonName = "Rajesh Sharma",
+                ContactEmail = "rajesh.sharma@acmefintech.com",
+                ContactPhone = "+91-9820901001",
+                Address = "Bandra Kurla Complex, Mumbai",
+                Notes = "Enterprise banking application client",
+                IsActive = true,
+                CreatedOn = now.AddDays(-60),
+                CreatedByUserId = actor.Id
+            },
+            new()
+            {
+                Code = "CLI-2",
+                Name = "Meridian Health Systems",
+                ContactPersonName = "Anjali Deshmukh",
+                ContactEmail = "anjali.d@meridianhealth.io",
+                ContactPhone = "+91-9820901002",
+                Address = "Hinjewadi Phase 2, Pune",
+                Notes = "Clinical telemetry hardware partner",
+                IsActive = true,
+                CreatedOn = now.AddDays(-45),
+                CreatedByUserId = actor.Id
+            },
+            new()
+            {
+                Code = "CLI-3",
+                Name = "Orion Logistics Group",
+                ContactPersonName = "Vikram Kulkarni",
+                ContactEmail = "vikram.k@orionlogistics.com",
+                ContactPhone = "+91-9820901003",
+                Address = "Whitefield Tech Park, Bengaluru",
+                Notes = "Fleet operations client-supplied devices",
+                IsActive = true,
+                CreatedOn = now.AddDays(-30),
+                CreatedByUserId = actor.Id
+            }
+        };
+
+        await _dbContext.Clients.AddRangeAsync(clients, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var counters = new Dictionary<string, int>();
+        Asset NewClientAsset(
+            Client owner,
+            string catCode,
+            string? serial,
+            string name,
+            string brand,
+            string model,
+            int receivedDaysAgo,
+            int? warrantyDaysFromNow,
+            string location,
+            AssetCondition condition,
+            object specs)
+        {
+            counters.TryGetValue(catCode, out var seq);
+            seq++;
+            counters[catCode] = seq;
+
+            return new Asset
+            {
+                AssetTag = $"CLT-{catCode}-{seq:D5}",
+                SerialNumber = serial,
+                Name = name,
+                Brand = brand,
+                Model = model,
+                CategoryId = categories[catCode].Id,
+                ClientId = owner.Id,
+                PurchaseDate = now.Date.AddDays(-receivedDaysAgo),
+                Cost = 0m,
+                WarrantyExpiryDate = warrantyDaysFromNow.HasValue ? now.Date.AddDays(warrantyDaysFromNow.Value) : null,
+                Location = location,
+                Status = AssetStatus.Available,
+                CurrentCondition = condition,
+                SpecsJson = JsonSerializer.Serialize(specs, JsonOptions),
+                Notes = $"Client-owned equipment ({owner.Code})",
+                CreatedOn = now.AddDays(-receivedDaysAgo),
+                CreatedByUserId = actor.Id
+            };
+        }
+
+        var clientAssets = new List<Asset>
+        {
+            NewClientAsset(clients[0], "LAP", "SN-CLT-ACME-LAP-01", "Acme ThinkPad X1 Carbon", "Lenovo", "ThinkPad X1 Gen 11", 50, 20, "Zest Client Vault A", AssetCondition.Good, new { ram = "32GB", processor = "Intel Core i7-1365U", storage = "1TB SSD", os = "Windows 11 Pro" }),
+            NewClientAsset(clients[0], "LAP", "SN-CLT-ACME-LAP-02", "Acme MacBook Pro 14", "Apple", "MacBook Pro M3", 40, 200, "Engineering Bay 2", AssetCondition.New, new { ram = "18GB", processor = "Apple M3 Pro", storage = "512GB SSD", os = "macOS Sonoma" }),
+            NewClientAsset(clients[0], "MON", "SN-CLT-ACME-MON-01", "Acme Dell UltraSharp 27", "Dell", "U2723QE", 35, 180, "Engineering Bay 2", AssetCondition.Good, new { screenSize = "27 inch", resolution = "3840x2160", panelType = "IPS" }),
+            NewClientAsset(clients[1], "LAP", "SN-CLT-MER-LAP-01", "Meridian Latitude 7440", "Dell", "Latitude 7440", 30, 12, "Client Repair Bench", AssetCondition.MinorDamage, new { ram = "16GB", processor = "Intel Core i5-1345U", storage = "512GB SSD", os = "Windows 11 Pro" }),
+            NewClientAsset(clients[1], "MOB", "SN-CLT-MER-MOB-01", "Meridian iPad / Test iPhone 15", "Apple", "iPhone 15", 25, 220, "QA Mobile Lab", AssetCondition.New, new { os = "iOS", storage = "256GB" }),
+            NewClientAsset(clients[1], "DOC", "SN-CLT-MER-DOC-01", "Meridian CalDigit TS4 Dock", "CalDigit", "TS4", 22, 120, "Zest Client Vault B", AssetCondition.Good, new { ports = "18-port Thunderbolt 4", powerDeliveryWatts = 98 }),
+            NewClientAsset(clients[2], "LAP", "SN-CLT-ORI-LAP-01", "Orion HP EliteBook 840", "HP", "EliteBook 840 G10", 18, 250, "Backend Pod 1", AssetCondition.Refurbished, new { ram = "16GB", processor = "Intel Core i7-1355U", storage = "512GB SSD", os = "Windows 11 Pro" }),
+            NewClientAsset(clients[2], "MOB", "SN-CLT-ORI-MOB-01", "Orion Galaxy S24 Test Unit", "Samsung", "Galaxy S24", 16, 15, "QA Mobile Lab", AssetCondition.Good, new { os = "Android", storage = "256GB" }),
+            NewClientAsset(clients[2], "MON", "SN-CLT-ORI-MON-01", "Orion LG Ergo 27", "LG", "27QN880", 90, -10, "Client Archive Shelf", AssetCondition.NotWorking, new { screenSize = "27 inch", resolution = "2560x1440", panelType = "IPS" }),
+            NewClientAsset(clients[0], "KBD", null, "Acme Keychron K8 Pro", "Keychron", "K8 Pro", 10, null, "Zest Client Vault A", AssetCondition.New, new { layout = "TKL 80%", wireless = true })
+        };
+
+        await _dbContext.Assets.AddRangeAsync(clientAssets, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var clientLookup = clients.ToDictionary(c => c.Id, c => c);
+        var history = clientAssets.Select(a => new AssetHistory
+        {
+            AssetId = a.Id,
+            EventType = AssetHistoryEventType.Created,
+            Description = string.Format(AppMessages.HistoryClientAssetCreated, a.Name, a.AssetTag, clientLookup[a.ClientId!.Value].Name, actor.FullName),
+            PerformedByUserId = actor.Id,
+            EventOn = a.CreatedOn
+        }).ToList();
+
+        var damagedReturn = CreateReturnedAssignment(
+            clientAssets[3].Id, employees[3].Id, actor.Id, actor.Id,
+            now.AddDays(-28), now.AddDays(-4),
+            AssetCondition.Good, AssetCondition.MinorDamage, true,
+            "USB-C charging port intermittent after field test",
+            "Client UAT verification", "Logged for vendor warranty service");
+        clientAssets[3].Status = AssetStatus.UnderRepair;
+        clientAssets[3].CurrentCondition = AssetCondition.MinorDamage;
+
+        clientAssets[8].Status = AssetStatus.Retired;
+
+        var activePairs = new (int AssetIdx, int EmpIdx, int DaysAgo, string Remarks)[]
+        {
+            (1, 0, 20, "Client sprint development laptop"),
+            (2, 0, 20, "Client dual-display setup"),
+            (4, 3, 14, "Meridian iOS QA testing device"),
+            (6, 2, 10, "Orion backend integration workstation")
+        };
+
+        var assignments = new List<AssetAssignment> { damagedReturn };
+        var activeAssignments = new List<AssetAssignment>();
+
+        foreach (var (assetIdx, empIdx, daysAgo, remarks) in activePairs)
+        {
+            var assignment = new AssetAssignment
+            {
+                AssetId = clientAssets[assetIdx].Id,
+                EmployeeId = employees[empIdx].Id,
+                AssignedByUserId = actor.Id,
+                AssignedOn = now.AddDays(-daysAgo),
+                ConditionAtIssue = clientAssets[assetIdx].CurrentCondition,
+                IssueRemarks = remarks,
+                CreatedOn = now.AddDays(-daysAgo),
+                CreatedByUserId = actor.Id
+            };
+            clientAssets[assetIdx].Status = AssetStatus.Assigned;
+            assignments.Add(assignment);
+            activeAssignments.Add(assignment);
+        }
+
+        await _dbContext.AssetAssignments.AddRangeAsync(assignments, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        AddReturnCycleHistory(history, clientAssets[3], employees[3], damagedReturn, actor, actor);
+
+        history.Add(new AssetHistory
+        {
+            AssetId = clientAssets[8].Id,
+            EventType = AssetHistoryEventType.Retired,
+            Description = string.Format(AppMessages.HistoryAssetRetired, actor.FullName, "Client hardware decommissioned and returned off-ledger"),
+            PerformedByUserId = actor.Id,
+            EventOn = now.AddDays(-6)
+        });
+
+        foreach (var assignment in activeAssignments)
+        {
+            var emp = employees.First(e => e.Id == assignment.EmployeeId);
+            history.Add(new AssetHistory
+            {
+                AssetId = assignment.AssetId,
+                EventType = AssetHistoryEventType.Assigned,
+                Description = string.Format(AppMessages.HistoryAssetAssigned, emp.FullName, emp.Department, actor.FullName),
+                EmployeeId = emp.Id,
+                AssignmentId = assignment.Id,
+                PerformedByUserId = actor.Id,
+                EventOn = assignment.AssignedOn
+            });
+        }
+
+        await _dbContext.AssetHistories.AddRangeAsync(history, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
     }
 
     #endregion

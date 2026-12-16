@@ -1,7 +1,13 @@
 // NgRx actions for initializing dashboard categories, loading summary data, and loading KPI details.
 
 import { createActionGroup, emptyProps, props } from '@ngrx/store';
-import { AssetListDto, CategoryDto, DashboardSummaryDto, PagedResult } from '../../../core/models';
+import {
+  AssetListDto,
+  AssetScope,
+  CategoryDto,
+  DashboardSummaryDto,
+  PagedResult,
+} from '../../../core/models';
 import {
   DashboardDetailsKind,
   DashboardEmployeeHoldingItem,
@@ -10,17 +16,18 @@ import {
 export const DashboardActions = createActionGroup({
   source: 'Dashboard',
   events: {
-    'Initialize Dashboard': emptyProps(),
+    'Initialize Dashboard': props<{ scope: AssetScope }>(),
     'Initialize Dashboard Categories Loaded': props<{
       categories: CategoryDto[];
       selectedCategoryId: number | null;
     }>(),
-    'Select Category': props<{ categoryId: number | null }>(),
-    'Load Summary': props<{ categoryId: number | null }>(),
+    'Select Category': props<{ categoryId: number | null; scope: AssetScope }>(),
+    'Load Summary': props<{ categoryId: number | null; scope: AssetScope }>(),
     'Load Summary Success': props<{ summary: DashboardSummaryDto }>(),
     'Load Summary Failure': props<{ error: string }>(),
     'Load Details': props<{
       kind: DashboardDetailsKind;
+      scope: AssetScope;
       categoryId: number | null;
       page?: number;
       pageSize?: number;

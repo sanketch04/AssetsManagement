@@ -12,6 +12,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { AlertCircle, LucideAngularModule, MapPin, RefreshCw } from 'lucide-angular';
+import { ASSET_SCOPE, AssetScope } from '../../../../core/models';
 import { ConditionBadgeComponent } from '../../../../shared/components/condition-badge/condition-badge.component';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
@@ -72,6 +73,8 @@ export class DashboardDetailsDialogComponent {
 
   readonly isOpen = input(false);
   readonly kind = input<DashboardDetailsKind | null>(null);
+  readonly scope = input<AssetScope>(ASSET_SCOPE.Company);
+  readonly showCost = input(true);
   readonly categoryId = input<number | null>(null);
   readonly categoryLabel = input<string>('All Assets');
   readonly cardCount = input<number>(0);
@@ -129,6 +132,7 @@ export class DashboardDetailsDialogComponent {
     effect(() => {
       const open = this.isOpen();
       const activeKind = this.kind();
+      const activeScope = this.scope();
       const catId = this.categoryId();
 
       untracked(() => {
@@ -137,6 +141,7 @@ export class DashboardDetailsDialogComponent {
           this.store.dispatch(
             DashboardActions.loadDetails({
               kind: activeKind,
+              scope: activeScope,
               categoryId: catId,
               page: 1,
               pageSize: this.pageSize(),
@@ -161,6 +166,7 @@ export class DashboardDetailsDialogComponent {
     this.store.dispatch(
       DashboardActions.loadDetails({
         kind: activeKind,
+        scope: this.scope(),
         categoryId: this.categoryId(),
         page: this.page(),
         pageSize: this.pageSize(),
@@ -177,6 +183,7 @@ export class DashboardDetailsDialogComponent {
     this.store.dispatch(
       DashboardActions.loadDetails({
         kind: activeKind,
+        scope: this.scope(),
         categoryId: this.categoryId(),
         page: nextPage,
         pageSize: this.pageSize(),
@@ -194,6 +201,7 @@ export class DashboardDetailsDialogComponent {
     this.store.dispatch(
       DashboardActions.loadDetails({
         kind: activeKind,
+        scope: this.scope(),
         categoryId: this.categoryId(),
         page: 1,
         pageSize: nextSize,

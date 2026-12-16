@@ -14,6 +14,7 @@ export class DashboardCategoryTableComponent {
   // #region Fields
 
   readonly rows = input.required<CategoryBreakdownItemDto[]>();
+  readonly showCost = input(true);
 
   // #endregion
 }

@@ -19,6 +19,7 @@ public sealed class UnitOfWork : IUnitOfWork
         IUserRepository users,
         ICategoryRepository categories,
         IEmployeeRepository employees,
+        IClientRepository clients,
         IAssetRepository assets,
         IAssignmentRepository assignments,
         IAssetHistoryRepository assetHistory,
@@ -28,6 +29,7 @@ public sealed class UnitOfWork : IUnitOfWork
         Users = users;
         Categories = categories;
         Employees = employees;
+        Clients = clients;
         Assets = assets;
         Assignments = assignments;
         AssetHistory = assetHistory;
@@ -43,6 +45,8 @@ public sealed class UnitOfWork : IUnitOfWork
     public ICategoryRepository Categories { get; }
 
     public IEmployeeRepository Employees { get; }
+
+    public IClientRepository Clients { get; }
 
     public IAssetRepository Assets { get; }
 

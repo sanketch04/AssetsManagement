@@ -50,6 +50,7 @@ public sealed class AssetsController : ControllerBase
         return Ok(ApiResponse<AssetDetailDto>.Ok(result));
     }
 
+
     /// <summary>Returns the immutable audit timeline for an asset, newest first.</summary>
     [HttpGet("{id:int}/history")]
     public async Task<ActionResult<ApiResponse<PagedResult<AssetHistoryDto>>>> GetHistoryAsync(

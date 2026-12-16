@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { LucideAngularModule, Package } from 'lucide-angular';
 import { environment } from '../../../../../environments/environment';
 import { AssetDetailDto } from '../../../../core/models';
@@ -13,6 +14,7 @@ import { WarrantyStatusBadge } from '../../pages/asset-detail/asset-detail.util'
   selector: 'app-asset-hero-card',
   standalone: true,
   imports: [
+    RouterLink,
     LucideAngularModule,
     StatusBadgeComponent,
     ConditionBadgeComponent,

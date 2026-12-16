@@ -35,6 +35,8 @@ public sealed class AssetsDbContext : DbContext
 
     public DbSet<Employee> Employees => Set<Employee>();
 
+    public DbSet<Client> Clients => Set<Client>();
+
     public DbSet<Category> Categories => Set<Category>();
 
     public DbSet<Asset> Assets => Set<Asset>();
@@ -101,6 +103,25 @@ public sealed class AssetsDbContext : DbContext
 
         #endregion
 
+        #region Client
+
+        modelBuilder.Entity<Client>(entity =>
+        {
+            entity.ToTable("Clients");
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Code).IsRequired().HasMaxLength(50);
+            entity.Property(c => c.Name).IsRequired().HasMaxLength(150);
+            entity.Property(c => c.ContactPersonName).IsRequired().HasMaxLength(150);
+            entity.Property(c => c.ContactEmail).IsRequired().HasMaxLength(200);
+            entity.Property(c => c.ContactPhone).IsRequired().HasMaxLength(30);
+            entity.Property(c => c.Address).HasMaxLength(500);
+            entity.Property(c => c.Notes).HasMaxLength(1000);
+            entity.Property(c => c.IsActive).IsRequired().HasDefaultValue(true);
+            entity.Property(c => c.IsDeleted).IsRequired().HasDefaultValue(false);
+        });
+
+        #endregion
+
         #region Category
 
         modelBuilder.Entity<Category>(entity =>
@@ -139,6 +160,7 @@ public sealed class AssetsDbContext : DbContext
             entity.Property(a => a.ImagePath).HasMaxLength(500);
             entity.Property(a => a.RowVersion).IsRowVersion();
             entity.Property(a => a.IsDeleted).IsRequired().HasDefaultValue(false);
+            entity.Ignore(a => a.IsClientAsset);
         });
 
         #endregion

@@ -4,8 +4,10 @@ import {
   ElementRef,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -14,6 +16,7 @@ import { ChartData } from 'chart.js';
 import {
   AlertTriangle,
   Archive,
+  Building2,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -28,12 +31,15 @@ import {
   Wrench,
 } from 'lucide-angular';
 import { BaseChartDirective, provideCharts, withDefaultRegisterables } from 'ng2-charts';
+import { AssetScope } from '../../../../core/models';
+import { selectAssetScope, selectIsClientScope } from '../../../../core/state/scope/scope.selectors';
 import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
 import { SkeletonComponent } from '../../../../shared/components/skeleton/skeleton.component';
 import { LocalDateTimePipe } from '../../../../shared/pipes/local-date-time.pipe';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { AssetFormModalComponent } from '../../../assets/dialogs/asset-form-modal/asset-form-modal.component';
 import { DashboardCategoryTableComponent } from '../../components/dashboard-category-table/dashboard-category-table.component';
+import { DashboardClientTableComponent } from '../../components/dashboard-client-table/dashboard-client-table.component';
 import { DashboardOperationalListsComponent } from '../../components/dashboard-operational-lists/dashboard-operational-lists.component';
 import { DashboardDetailsKind } from '../../dialogs/dashboard-details-dialog/dashboard-details.model';
 import { DashboardDetailsDialogComponent } from '../../dialogs/dashboard-details-dialog/dashboard-details-dialog.component';
@@ -64,6 +70,7 @@ import {
     MoneyPipe,
     LocalDateTimePipe,
     DashboardCategoryTableComponent,
+    DashboardClientTableComponent,
     DashboardOperationalListsComponent,
     AssetFormModalComponent,
     DashboardDetailsDialogComponent,
@@ -92,6 +99,7 @@ export class DashboardComponent implements OnInit {
   protected readonly Archive = Archive;
   protected readonly Users = Users;
   protected readonly IndianRupee = IndianRupee;
+  protected readonly Building2 = Building2;
 
   protected readonly doughnutOptions = DOUGHNUT_OPTIONS;
   protected readonly barOptions = BAR_OPTIONS;
@@ -99,7 +107,10 @@ export class DashboardComponent implements OnInit {
   private readonly store = inject(Store);
   private readonly categoryMenuContainer =
     viewChild<ElementRef<HTMLElement>>('categoryMenuContainer');
+  private initializedScope?: AssetScope;
 
+  protected readonly scope = this.store.selectSignal(selectAssetScope);
+  protected readonly isClientScope = this.store.selectSignal(selectIsClientScope);
   protected readonly categories = this.store.selectSignal(selectDashboardCategories);
   protected readonly selectedCategoryId = this.store.selectSignal(selectSelectedCategoryId);
   protected readonly summary = this.store.selectSignal(selectDashboardSummary);
@@ -137,6 +148,34 @@ export class DashboardComponent implements OnInit {
     return this.categories().find((c) => c.id === id)?.name ?? 'Laptop';
   });
 
+  protected readonly countCardsGridClass = computed(() =>
+    this.isClientScope()
+      ? 'grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8 2xl:gap-4'
+      : 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7',
+  );
+
+  protected readonly countCardLayoutClass = computed(() =>
+    this.isClientScope()
+      ? 'flex h-full min-w-0 flex-col justify-between gap-2 p-3 2xl:p-4'
+      : 'flex h-full flex-col justify-between gap-3 p-4',
+  );
+
+  protected readonly countCardLabelClass = computed(() =>
+    this.isClientScope()
+      ? 'min-w-0 text-xs font-medium leading-snug line-clamp-2'
+      : 'min-w-0 leading-snug',
+  );
+
+  protected readonly countCardIconClass = computed(() =>
+    this.isClientScope() ? 'h-4 w-4 shrink-0 xl:hidden 2xl:block' : 'h-4 w-4 shrink-0',
+  );
+
+  protected readonly countCardValueClass = computed(() =>
+    this.isClientScope()
+      ? 'text-xl leading-none font-semibold tabular-nums whitespace-nowrap 2xl:text-2xl'
+      : 'text-2xl font-semibold leading-none tabular-nums whitespace-nowrap',
+  );
+
   protected readonly statusChartData = computed<ChartData<'doughnut'>>(() => {
     const slices = this.summary()?.assetsByStatus ?? [];
     return {
@@ -170,14 +209,46 @@ export class DashboardComponent implements OnInit {
 
   // #endregion
 
+  // #region Constructor
+
+  constructor() {
+    effect(() => {
+      const currentScope = this.scope();
+      untracked(() => {
+        if (this.initializedScope === undefined) {
+          this.initializedScope = currentScope;
+          return;
+        }
+        if (this.initializedScope !== currentScope) {
+          this.initializedScope = currentScope;
+          this.detailsModalOpen.set(false);
+          this.store.dispatch(
+            DashboardActions.loadSummary({
+              categoryId: this.selectedCategoryId(),
+              scope: currentScope,
+            }),
+          );
+        }
+      });
+    });
+  }
+
+  // #endregion
+
   // #region Public Methods
 
   ngOnInit(): void {
-    this.store.dispatch(DashboardActions.initializeDashboard());
+    this.initializedScope = this.scope();
+    this.store.dispatch(DashboardActions.initializeDashboard({ scope: this.scope() }));
   }
 
   loadSummary(): void {
-    this.store.dispatch(DashboardActions.loadSummary({ categoryId: this.selectedCategoryId() }));
+    this.store.dispatch(
+      DashboardActions.loadSummary({
+        categoryId: this.selectedCategoryId(),
+        scope: this.scope(),
+      }),
+    );
   }
 
   protected toggleCategoryMenu(): void {
@@ -193,7 +264,7 @@ export class DashboardComponent implements OnInit {
     if (this.selectedCategoryId() === categoryId) {
       return;
     }
-    this.store.dispatch(DashboardActions.selectCategory({ categoryId }));
+    this.store.dispatch(DashboardActions.selectCategory({ categoryId, scope: this.scope() }));
   }
 
   protected onDocumentClick(event: MouseEvent): void {

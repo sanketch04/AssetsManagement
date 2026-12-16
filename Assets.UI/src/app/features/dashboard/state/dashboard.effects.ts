@@ -34,7 +34,7 @@ export class DashboardEffects {
   initializeDashboard$ = createEffect(() =>
     this.actions$.pipe(
       ofType(DashboardActions.initializeDashboard),
-      switchMap(() =>
+      switchMap(({ scope }) =>
         this.categoriesApi
           .getPaged({ page: 1, pageSize: 100, isActive: true, sortBy: 'name', sortDirection: 'asc' })
           .pipe(
@@ -50,7 +50,7 @@ export class DashboardEffects {
                   categories: res.items,
                   selectedCategoryId,
                 }),
-                DashboardActions.loadSummary({ categoryId: selectedCategoryId }),
+                DashboardActions.loadSummary({ categoryId: selectedCategoryId, scope }),
               );
             }),
             catchError(() =>
@@ -59,7 +59,7 @@ export class DashboardEffects {
                   categories: [],
                   selectedCategoryId: null,
                 }),
-                DashboardActions.loadSummary({ categoryId: null }),
+                DashboardActions.loadSummary({ categoryId: null, scope }),
               ),
             ),
           ),
@@ -70,15 +70,15 @@ export class DashboardEffects {
   selectCategory$ = createEffect(() =>
     this.actions$.pipe(
       ofType(DashboardActions.selectCategory),
-      map(({ categoryId }) => DashboardActions.loadSummary({ categoryId })),
+      map(({ categoryId, scope }) => DashboardActions.loadSummary({ categoryId, scope })),
     ),
   );
 
   loadSummary$ = createEffect(() =>
     this.actions$.pipe(
       ofType(DashboardActions.loadSummary),
-      switchMap(({ categoryId }) =>
-        this.dashboardApi.getSummary(categoryId).pipe(
+      switchMap(({ categoryId, scope }) =>
+        this.dashboardApi.getSummary(categoryId, scope).pipe(
           map((summary) => DashboardActions.loadSummarySuccess({ summary })),
           catchError((err: unknown) =>
             of(
@@ -95,10 +95,10 @@ export class DashboardEffects {
   loadDetails$ = createEffect(() =>
     this.actions$.pipe(
       ofType(DashboardActions.loadDetails),
-      switchMap(({ kind, categoryId, page = 1, pageSize = 20 }) => {
+      switchMap(({ kind, scope, categoryId, page = 1, pageSize = 20 }) => {
         if (kind === 'EMPLOYEES_HOLDING') {
           return forkJoin({
-            assets: this.loadAllAssignedAssets(categoryId),
+            assets: this.loadAllAssignedAssets(scope, categoryId),
             employees: this.employeesApi.getDropdown(),
           }).pipe(
             map(({ assets, employees }) =>
@@ -111,6 +111,7 @@ export class DashboardEffects {
         }
 
         const filter: AssetFilterRequest = {
+          scope,
           categoryId: categoryId ?? undefined,
           page,
           pageSize,
@@ -133,8 +134,12 @@ export class DashboardEffects {
 
   // #region Private Methods
 
-  private loadAllAssignedAssets(categoryId: number | null): Observable<AssetListDto[]> {
+  private loadAllAssignedAssets(
+    scope: AssetFilterRequest['scope'],
+    categoryId: number | null,
+  ): Observable<AssetListDto[]> {
     const baseFilter: AssetFilterRequest = {
+      scope,
       isAssigned: true,
       categoryId: categoryId ?? undefined,
       page: 1,

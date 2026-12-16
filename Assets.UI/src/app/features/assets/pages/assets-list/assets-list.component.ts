@@ -1,14 +1,28 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { LucideAngularModule, Plus, Search } from 'lucide-angular';
 import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import {
   ASSET_CONDITIONS,
+  ASSET_SCOPE,
   ASSET_STATUSES,
   AssetCondition,
+  AssetScope,
   AssetStatus,
 } from '../../../../core/models';
+import { ScopeActions } from '../../../../core/state/scope/scope.actions';
+import { selectAssetScope, selectIsClientScope } from '../../../../core/state/scope/scope.selectors';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
 import { SkeletonComponent } from '../../../../shared/components/skeleton/skeleton.component';
@@ -17,6 +31,7 @@ import { AssetFormModalComponent } from '../../dialogs/asset-form-modal/asset-fo
 import { AssetsActions } from '../../state/assets.actions';
 import {
   selectAssetCategories,
+  selectAssetClients,
   selectAssetsListLoading,
   selectAssetsPaged,
 } from '../../state/assets.selectors';
@@ -55,12 +70,16 @@ export class AssetsListComponent implements OnInit, OnDestroy {
 
   protected readonly paged = this.store.selectSignal(selectAssetsPaged);
   protected readonly categories = this.store.selectSignal(selectAssetCategories);
+  protected readonly clients = this.store.selectSignal(selectAssetClients);
   protected readonly loading = this.store.selectSignal(selectAssetsListLoading);
+  protected readonly scope = this.store.selectSignal(selectAssetScope);
+  protected readonly isClientScope = this.store.selectSignal(selectIsClientScope);
 
   protected readonly assignedTab = signal<AssignedTab>('all');
   protected readonly searchText = signal('');
 
   protected readonly categoryFilter = signal<number | null>(null);
+  protected readonly clientIdFilter = signal<number | null>(null);
   protected readonly statusFilter = signal<AssetStatus | null>(null);
 
   protected readonly conditionFilter = signal<AssetCondition | null>(null);
@@ -74,12 +93,14 @@ export class AssetsListComponent implements OnInit, OnDestroy {
   private explicitCategoryInUrl = false;
   private explicitStatusInUrl = false;
   private defaultsApplied = false;
+  private initializedScope?: AssetScope;
 
   protected readonly hasActiveFilters = computed(() =>
     Boolean(
       this.assignedTab() !== 'all' ||
         this.searchText().trim() ||
         this.categoryFilter() !== null ||
+        (this.isClientScope() && this.clientIdFilter() !== null) ||
         this.statusFilter() !== null ||
         this.conditionFilter() !== null ||
         this.warrantyDaysFilter() !== null,
@@ -88,11 +109,41 @@ export class AssetsListComponent implements OnInit, OnDestroy {
 
   // #endregion
 
+  // #region Constructor
+
+  constructor() {
+    effect(() => {
+      const currentScope = this.scope();
+      untracked(() => {
+        if (this.initializedScope === undefined) {
+          this.initializedScope = currentScope;
+          return;
+        }
+        if (this.initializedScope !== currentScope) {
+          this.initializedScope = currentScope;
+          if (currentScope === ASSET_SCOPE.Company) {
+            this.clientIdFilter.set(null);
+          } else {
+            this.store.dispatch(AssetsActions.loadListClients());
+          }
+          this.page.set(1);
+          this.syncUrlAndLoad();
+        }
+      });
+    });
+  }
+
+  // #endregion
+
   // #region Public Methods
 
   ngOnInit(): void {
     this.readInitialQueryParams();
+    this.initializedScope = this.scope();
     this.store.dispatch(AssetsActions.loadListCategories());
+    if (this.isClientScope()) {
+      this.store.dispatch(AssetsActions.loadListClients());
+    }
 
     this.subs.add(
       this.search$.pipe(debounceTime(300), distinctUntilChanged()).subscribe((term) => {
@@ -166,6 +217,13 @@ export class AssetsListComponent implements OnInit, OnDestroy {
     this.syncUrlAndLoad();
   }
 
+  protected onClientChange(event: Event): void {
+    const val = (event.target as HTMLSelectElement).value;
+    this.clientIdFilter.set(val ? Number(val) : null);
+    this.page.set(1);
+    this.syncUrlAndLoad();
+  }
+
   protected onStatusChange(event: Event): void {
     const val = (event.target as HTMLSelectElement).value;
     this.explicitStatusInUrl = true;
@@ -204,6 +262,7 @@ export class AssetsListComponent implements OnInit, OnDestroy {
   protected clearFilters(): void {
     this.assignedTab.set('all');
     this.searchText.set('');
+    this.clientIdFilter.set(null);
     this.conditionFilter.set(null);
     this.warrantyDaysFilter.set(null);
 
@@ -271,6 +330,12 @@ export class AssetsListComponent implements OnInit, OnDestroy {
       this.categoryFilter.set(categoryId);
     }
 
+    const clientId = Number(q.get('clientId'));
+    if (Number.isFinite(clientId) && clientId > 0) {
+      this.clientIdFilter.set(clientId);
+      this.store.dispatch(ScopeActions.setScope({ scope: ASSET_SCOPE.Client }));
+    }
+
     const statusParam = q.get('status');
     if (statusParam) {
       const matched = ASSET_STATUSES.find(
@@ -323,6 +388,7 @@ export class AssetsListComponent implements OnInit, OnDestroy {
         isAssigned,
         search: this.searchText().trim() || null,
         categoryId: this.categoryFilter(),
+        clientId: this.isClientScope() ? this.clientIdFilter() : null,
         status: this.statusFilter(),
         condition: this.conditionFilter(),
         warrantyExpiringInDays: this.warrantyDaysFilter(),
@@ -344,10 +410,12 @@ export class AssetsListComponent implements OnInit, OnDestroy {
     this.store.dispatch(
       AssetsActions.loadAssets({
         query: {
+          scope: this.scope(),
           page: this.page(),
           pageSize: this.pageSize(),
           search: this.searchText().trim() || undefined,
           categoryId: this.categoryFilter() ?? undefined,
+          clientId: this.isClientScope() ? (this.clientIdFilter() ?? undefined) : undefined,
           status: this.statusFilter() ?? undefined,
           condition: this.conditionFilter() ?? undefined,
           warrantyExpiringInDays: this.warrantyDaysFilter() ?? undefined,

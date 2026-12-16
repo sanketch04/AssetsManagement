@@ -24,6 +24,8 @@ public sealed class AssignmentRepository : GenericRepository<AssetAssignment>, I
         return DbSet
             .Include(a => a.Asset)
                 .ThenInclude(asset => asset.Category)
+            .Include(a => a.Asset)
+                .ThenInclude(asset => asset.Client)
             .Include(a => a.Employee)
             .Include(a => a.AssignedByUser)
             .Include(a => a.CollectedByUser)
@@ -35,6 +37,8 @@ public sealed class AssignmentRepository : GenericRepository<AssetAssignment>, I
         return DbSet.AsNoTracking()
             .Include(a => a.Asset)
                 .ThenInclude(asset => asset.Category)
+            .Include(a => a.Asset)
+                .ThenInclude(asset => asset.Client)
             .Include(a => a.Employee)
             .Include(a => a.AssignedByUser)
             .Include(a => a.CollectedByUser)
@@ -51,7 +55,7 @@ public sealed class AssignmentRepository : GenericRepository<AssetAssignment>, I
         AssignmentFilterRequest filter,
         CancellationToken cancellationToken = default)
     {
-        var query = ApplyFilters(DbSet.AsNoTracking(), filter);
+        var query = ApplyFilters(DbSet.AsNoTracking().WhereInScope(filter.Scope, filter.ClientId), filter);
         query = ApplySorting(query, filter.SortBy, filter.SortDirection);
 
         return await ProjectPagedAsync(query, filter.Page, filter.PageSize, cancellationToken);
@@ -76,6 +80,8 @@ public sealed class AssignmentRepository : GenericRepository<AssetAssignment>, I
         return await DbSet.AsNoTracking()
             .Include(a => a.Asset)
                 .ThenInclude(asset => asset.Category)
+            .Include(a => a.Asset)
+                .ThenInclude(asset => asset.Client)
             .Where(a => a.EmployeeId == employeeId)
             .OrderByDescending(a => a.AssignedOn)
             .ToListAsync(cancellationToken);
@@ -162,6 +168,8 @@ public sealed class AssignmentRepository : GenericRepository<AssetAssignment>, I
                 AssetTag = a.Asset.AssetTag,
                 AssetName = a.Asset.Name,
                 CategoryName = a.Asset.Category.Name,
+                IsClientAsset = a.Asset.ClientId != null,
+                ClientName = a.Asset.Client != null ? a.Asset.Client.Name : null,
                 EmployeeId = a.EmployeeId,
                 EmployeeCode = a.Employee.EmployeeCode,
                 EmployeeName = a.Employee.FullName,

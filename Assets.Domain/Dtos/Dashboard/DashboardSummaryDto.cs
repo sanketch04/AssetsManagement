@@ -30,5 +30,9 @@ public sealed class DashboardSummaryDto
 
     public IReadOnlyList<AssetHistoryDto> RecentActivity { get; set; } = [];
 
+    public int TotalClients { get; set; }
+
+    public IReadOnlyList<ClientAssetSummaryDto> AssetsByClient { get; set; } = [];
+
     #endregion
 }

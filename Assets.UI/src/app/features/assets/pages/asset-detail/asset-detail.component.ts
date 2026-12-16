@@ -21,6 +21,9 @@ import {
   UserPlus,
   Wrench,
 } from 'lucide-angular';
+import { ASSET_SCOPE } from '../../../../core/models';
+import { ScopeActions } from '../../../../core/state/scope/scope.actions';
+import { selectAssetScope } from '../../../../core/state/scope/scope.selectors';
 import { ConditionBadgeComponent } from '../../../../shared/components/condition-badge/condition-badge.component';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
@@ -92,6 +95,7 @@ export class AssetDetailComponent implements OnInit {
   readonly id = input.required<string>();
 
   protected readonly asset = this.store.selectSignal(selectDetailAsset);
+  private readonly scope = this.store.selectSignal(selectAssetScope);
   protected readonly templateFields = this.store.selectSignal(selectAssetTemplateFields);
   protected readonly history = this.store.selectSignal(selectAssetHistory);
   protected readonly assignments = this.store.selectSignal(selectAssetAssignments);
@@ -133,7 +137,13 @@ export class AssetDetailComponent implements OnInit {
     effect(() => {
       const detail = this.asset();
       if (detail) {
-        untracked(() => this.loadAssignments(detail.id));
+        untracked(() => {
+          const targetScope = detail.isClientAsset ? ASSET_SCOPE.Client : ASSET_SCOPE.Company;
+          if (this.scope() !== targetScope) {
+            this.store.dispatch(ScopeActions.setScope({ scope: targetScope }));
+          }
+          this.loadAssignments(detail.id);
+        });
       }
     });
 

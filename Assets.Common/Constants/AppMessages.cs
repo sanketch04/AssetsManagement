@@ -39,12 +39,24 @@ public static class AppMessages
     public const string EmployeeUpdated = "Employee updated successfully.";
     public const string EmployeeDeactivated = "Employee deactivated successfully.";
 
+    // Clients
+    public const string ClientNotFound = "Client was not found.";
+    public const string ClientNameExists = "A client with this name already exists.";
+    public const string ClientCodeRetryExhausted = "Could not generate a unique client code due to concurrent requests. Please retry.";
+    public const string ClientInactive = "Selected client is inactive and cannot receive assets.";
+    public const string CannotDeactivateClientWithActiveAssets = "Cannot deactivate a client while any of its assets are currently assigned to an employee.";
+    public const string ClientCreated = "Client created successfully.";
+    public const string ClientUpdated = "Client updated successfully.";
+    public const string ClientDeactivated = "Client deactivated successfully.";
+
     // Assets & Images
     public const string AssetNotFound = "Asset was not found.";
     public const string AssetSerialRequired = "Serial number is required for this asset category.";
     public const string AssetSerialExists = "An active asset with this serial number already exists.";
     public const string AssetRetiredCannotEdit = "Retired assets cannot be edited.";
     public const string AssetCategoryLockedWithHistory = "Category cannot be changed once the asset has assignment history.";
+    public const string AssetOwnerLocked = "Asset owner cannot be changed after creation.";
+    public const string AssetCostMustBePositive = "Cost must be greater than 0 for company assets.";
     public const string AssetAssignedCannotRetire = "An asset that is currently assigned cannot be retired.";
     public const string AssetAssignedCannotDelete = "An asset that is currently assigned cannot be deleted.";
     public const string AssetCannotSendToRepair = "Only available assets can be sent to repair.";
@@ -93,7 +105,9 @@ public static class AppMessages
 
     // History Templates
     public const string HistoryAssetCreated = "Asset '{0}' ({1}) created by {2}.";
+    public const string HistoryClientAssetCreated = "Client asset '{0}' ({1}) of {2} created by {3}.";
     public const string HistoryAssetUpdated = "Asset '{0}' ({1}) details updated by {2}.";
+    public const string HistoryClientAssetUpdated = "Client asset '{0}' ({1}) of {2} details updated by {3}.";
     public const string HistoryImageUpdated = "Image updated for {0} ({1}) by {2}.";
     public const string HistoryImageRemoved = "Image removed for {0} ({1}) by {2}.";
     public const string HistoryAssetAssigned = "Assigned to {0} ({1}) by {2}.";

@@ -1,11 +1,18 @@
-<app-page-header title="Assets" subtitle="Track inventory, condition, valuation, and current holders">
+<app-page-header
+  [title]="isClientScope() ? 'Client assets' : 'Assets'"
+  [subtitle]="
+    isClientScope()
+      ? 'Track client-owned inventory, condition, and employee holders'
+      : 'Track inventory, condition, valuation, and current holders'
+  "
+>
   <button
     type="button"
     (click)="openAddModal()"
     class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
   >
     <lucide-icon [img]="Plus" class="h-4 w-4" />
-    Add asset
+    {{ isClientScope() ? 'Add client asset' : 'Add asset' }}
   </button>
 </app-page-header>
 
@@ -79,6 +86,20 @@
         <option [value]="cat.id" [selected]="cat.id === categoryFilter()">{{ cat.name }}</option>
       }
     </select>
+
+    @if (isClientScope()) {
+      <select
+        [value]="clientIdFilter() ?? ''"
+        (change)="onClientChange($event)"
+        aria-label="Filter by client"
+        class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+      >
+        <option value="">All clients</option>
+        @for (cli of clients(); track cli.id) {
+          <option [value]="cli.id" [selected]="cli.id === clientIdFilter()">{{ cli.name }}</option>
+        }
+      </select>
+    }
 
     <!-- Status dropdown (default Available) -->
     <select
@@ -155,12 +176,14 @@
         (click)="openAddModal()"
         class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
       >
-        Add asset
+        {{ isClientScope() ? 'Add client asset' : 'Add asset' }}
       </button>
     </app-empty-state>
   } @else {
     <app-assets-table
       [paged]="result"
+      [showCost]="!isClientScope()"
+      [showClient]="isClientScope()"
       (sortToggle)="toggleSort($event)"
       (pageChange)="onPageChange($event)"
       (pageSizeChange)="onPageSizeChange($event)"

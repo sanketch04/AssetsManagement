@@ -13,6 +13,13 @@ export type AssetHistoryEventType =
   | 'Retired'
   | 'StatusChanged';
 
+export type AssetScope = 'Company' | 'Client';
+
+export const ASSET_SCOPE = {
+  Company: 'Company' as AssetScope,
+  Client: 'Client' as AssetScope,
+} as const;
+
 export type UserRole = 'SuperAdmin' | 'Admin';
 
 export type CategoryFieldType = 'text' | 'number' | 'boolean' | 'date' | 'select';

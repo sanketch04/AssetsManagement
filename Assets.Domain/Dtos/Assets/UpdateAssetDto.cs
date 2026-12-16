@@ -16,6 +16,8 @@ public sealed class UpdateAssetDto
 
     public int CategoryId { get; set; }
 
+    public int? ClientId { get; set; }
+
     public DateTime PurchaseDate { get; set; }
 
     public decimal Cost { get; set; }

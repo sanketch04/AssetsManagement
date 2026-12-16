@@ -33,6 +33,8 @@ export class AssetsTableComponent {
   protected readonly Pencil = Pencil;
 
   readonly paged = input.required<PagedResult<AssetListDto>>();
+  readonly showCost = input(true);
+  readonly showClient = input(false);
 
   readonly sortToggle = output<string>();
   readonly pageChange = output<number>();

@@ -13,6 +13,8 @@ public interface IUnitOfWork
 
     IEmployeeRepository Employees { get; }
 
+    IClientRepository Clients { get; }
+
     IAssetRepository Assets { get; }
 
     IAssignmentRepository Assignments { get; }

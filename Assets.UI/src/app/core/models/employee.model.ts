@@ -30,6 +30,8 @@ export interface EmployeeAssetItemDto {
   brand: string;
   model: string;
   categoryName: string;
+  isClientAsset: boolean;
+  clientName: string | null;
   serialNumber: string | null;
   cost: number;
   assignedOn: string;

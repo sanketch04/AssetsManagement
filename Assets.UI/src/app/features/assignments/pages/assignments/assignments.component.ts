@@ -1,8 +1,20 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { LucideAngularModule, Search } from 'lucide-angular';
 import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
+import { AssetScope } from '../../../../core/models';
+import { selectAssetScope, selectIsClientScope } from '../../../../core/state/scope/scope.selectors';
 import { ConditionBadgeComponent } from '../../../../shared/components/condition-badge/condition-badge.component';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
@@ -50,6 +62,10 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
   protected readonly paged = this.store.selectSignal(selectAssignmentsPaged);
   private readonly employees = this.store.selectSignal(selectAssignmentEmployees);
   protected readonly loading = this.store.selectSignal(selectAssignmentsLoading);
+  protected readonly scope = this.store.selectSignal(selectAssetScope);
+  protected readonly isClientScope = this.store.selectSignal(selectIsClientScope);
+
+  private initializedScope?: AssetScope;
 
   protected readonly searchText = signal('');
   protected readonly statusFilter = signal<'all' | 'active' | 'returned'>('all');
@@ -80,9 +96,31 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
 
   // #endregion
 
+  // #region Constructor
+
+  constructor() {
+    effect(() => {
+      const currentScope = this.scope();
+      untracked(() => {
+        if (this.initializedScope === undefined) {
+          this.initializedScope = currentScope;
+          return;
+        }
+        if (this.initializedScope !== currentScope) {
+          this.initializedScope = currentScope;
+          this.page.set(1);
+          this.loadAssignments();
+        }
+      });
+    });
+  }
+
+  // #endregion
+
   // #region Public Methods
 
   ngOnInit(): void {
+    this.initializedScope = this.scope();
     this.searchSub = this.search$
       .pipe(debounceTime(300), distinctUntilChanged())
       .subscribe((term) => {
@@ -166,6 +204,7 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     this.store.dispatch(
       AssignmentsActions.loadAssignments({
         query: {
+          scope: this.scope(),
           page: this.page(),
           pageSize: this.pageSize(),
           search: this.searchText().trim() || undefined,

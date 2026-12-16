@@ -91,6 +91,7 @@
             <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
                 <th class="px-5 py-3 text-left">Asset</th>
+                <th class="px-4 py-3 text-left">Owner</th>
                 <th class="px-4 py-3 text-left">Category</th>
                 <th class="px-4 py-3 text-left">Serial number</th>
                 <th class="px-4 py-3 text-left">Assigned on</th>
@@ -109,6 +110,18 @@
                       {{ item.assetTag }} · {{ item.assetName }}
                     </a>
                     <div class="text-xs text-slate-500">{{ item.brand }} {{ item.model }}</div>
+                  </td>
+                  <td class="px-4 py-3.5 whitespace-nowrap">
+                    <span
+                      class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset"
+                      [class]="
+                        item.isClientAsset
+                          ? 'bg-teal-50 text-teal-700 ring-teal-600/20'
+                          : 'bg-indigo-50 text-indigo-700 ring-indigo-600/20'
+                      "
+                    >
+                      {{ item.isClientAsset ? (item.clientName || 'Client') : 'Zest' }}
+                    </span>
                   </td>
                   <td class="px-4 py-3.5 text-slate-700">{{ item.categoryName }}</td>
                   <td class="px-4 py-3.5 font-mono text-xs text-slate-600">{{ item.serialNumber || '—' }}</td>
@@ -141,6 +154,7 @@
             <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
                 <th class="px-5 py-3 text-left">Asset</th>
+                <th class="px-4 py-3 text-left">Owner</th>
                 <th class="px-4 py-3 text-left">Assigned on</th>
                 <th class="px-4 py-3 text-left">Returned on</th>
                 <th class="px-4 py-3 text-left">Issue cond.</th>
@@ -159,6 +173,18 @@
                       {{ item.assetTag }} · {{ item.assetName }}
                     </a>
                     <div class="text-xs text-slate-500">{{ item.categoryName }}</div>
+                  </td>
+                  <td class="px-4 py-3.5 whitespace-nowrap">
+                    <span
+                      class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset"
+                      [class]="
+                        item.isClientAsset
+                          ? 'bg-teal-50 text-teal-700 ring-teal-600/20'
+                          : 'bg-indigo-50 text-indigo-700 ring-indigo-600/20'
+                      "
+                    >
+                      {{ item.isClientAsset ? (item.clientName || 'Client') : 'Zest' }}
+                    </span>
                   </td>
                   <td class="px-4 py-3.5 text-slate-600 whitespace-nowrap">{{ item.assignedOn | localDateTime }}</td>
                   <td class="px-4 py-3.5 text-slate-600 whitespace-nowrap">{{ item.returnedOn | localDateTime }}</td>

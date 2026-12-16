@@ -22,6 +22,13 @@ internal static class AssetsModelRelationships
             entity.HasQueryFilter(e => !e.IsDeleted);
         });
 
+        modelBuilder.Entity<Client>(entity =>
+        {
+            entity.HasIndex(c => c.Code).IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(c => c.Name).IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasQueryFilter(c => !c.IsDeleted);
+        });
+
         modelBuilder.Entity<Category>(entity =>
         {
             entity.HasIndex(c => c.Name).IsUnique().HasFilter("[IsDeleted] = 0");
@@ -36,8 +43,15 @@ internal static class AssetsModelRelationships
                 .HasForeignKey(a => a.CategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            entity.HasOne(a => a.Client)
+                .WithMany(c => c.Assets)
+                .HasForeignKey(a => a.ClientId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+
             entity.HasIndex(a => a.AssetTag).IsUnique();
             entity.HasIndex(a => a.SerialNumber).IsUnique().HasFilter("[SerialNumber] IS NOT NULL AND [IsDeleted] = 0");
+            entity.HasIndex(a => a.ClientId);
             entity.HasIndex(a => new { a.Status, a.CategoryId });
             entity.HasQueryFilter(a => !a.IsDeleted);
         });

@@ -1,6 +1,6 @@
 <app-modal
   [isOpen]="isOpen()"
-  title="Add asset"
+  [title]="modalTitle()"
   subtitle="Register a new asset and its category specifications"
   size="3xl"
   [dirty]="formFields()?.hasUnsavedChanges() ?? false"
@@ -11,6 +11,7 @@
     <app-asset-form-fields
       #formFields
       [assetId]="null"
+      [defaultClientId]="defaultClientId()"
       layout="modal"
       [redirectOnCreate]="false"
       [autoFocusFirst]="true"
