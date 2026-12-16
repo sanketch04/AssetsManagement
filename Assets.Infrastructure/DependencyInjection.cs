@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+        services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<IAssetRepository, AssetRepository>();
         services.AddScoped<IAssignmentRepository, AssignmentRepository>();
         services.AddScoped<IAssetHistoryRepository, AssetHistoryRepository>();
@@ -46,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<IEmployeeService, EmployeeService>();
+        services.AddScoped<IClientService, ClientService>();
         services.AddScoped<IAssetService, AssetService>();
         services.AddScoped<IAssignmentService, AssignmentService>();
         services.AddScoped<IDashboardService, DashboardService>();

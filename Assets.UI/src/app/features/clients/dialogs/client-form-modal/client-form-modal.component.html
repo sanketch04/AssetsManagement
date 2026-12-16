@@ -1,0 +1,149 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [title]="client() ? 'Edit client' : 'New client'"
+  [subtitle]="client() ? 'Update client contact details and status' : 'Client code (e.g. CLI-1) is generated automatically'"
+  size="md"
+  [dirty]="form.dirty"
+  (close)="closed.emit()"
+>
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
+    @if (formError()) {
+      <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+        {{ formError() }}
+      </div>
+    }
+
+    @if (client(); as existing) {
+      <div class="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+        <span class="text-xs font-medium text-slate-500">Client code</span>
+        <p class="mt-0.5 font-mono text-sm font-semibold text-slate-900">{{ existing.code }}</p>
+      </div>
+    }
+
+    <div>
+      <label for="client-name" class="block text-sm font-medium text-slate-700">
+        Client name <span class="text-red-500">*</span>
+      </label>
+      <input
+        id="client-name"
+        type="text"
+        formControlName="name"
+        placeholder="e.g. Acme FinTech Pvt Ltd"
+        class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+      />
+      @if (getError('name'); as err) {
+        <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+      }
+    </div>
+
+    <div>
+      <label for="client-contact" class="block text-sm font-medium text-slate-700">
+        Contact person <span class="text-red-500">*</span>
+      </label>
+      <input
+        id="client-contact"
+        type="text"
+        formControlName="contactPersonName"
+        placeholder="e.g. Rajesh Sharma"
+        class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+      />
+      @if (getError('contactPersonName'); as err) {
+        <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+      }
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div>
+        <label for="client-email" class="block text-sm font-medium text-slate-700">
+          Contact email <span class="text-red-500">*</span>
+        </label>
+        <input
+          id="client-email"
+          type="email"
+          formControlName="contactEmail"
+          placeholder="rajesh@acme.com"
+          class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        />
+        @if (getError('contactEmail'); as err) {
+          <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+        }
+      </div>
+
+      <div>
+        <label for="client-phone" class="block text-sm font-medium text-slate-700">
+          Contact phone <span class="text-red-500">*</span>
+        </label>
+        <input
+          id="client-phone"
+          type="text"
+          formControlName="contactPhone"
+          placeholder="+91-9820100001"
+          class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        />
+        @if (getError('contactPhone'); as err) {
+          <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+        }
+      </div>
+    </div>
+
+    <div>
+      <label for="client-address" class="block text-sm font-medium text-slate-700">Address</label>
+      <input
+        id="client-address"
+        type="text"
+        formControlName="address"
+        placeholder="Office location or city"
+        class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+      />
+      @if (getError('address'); as err) {
+        <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+      }
+    </div>
+
+    <div>
+      <label for="client-notes" class="block text-sm font-medium text-slate-700">Notes</label>
+      <textarea
+        id="client-notes"
+        rows="2"
+        formControlName="notes"
+        placeholder="Optional notes"
+        class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+      ></textarea>
+      @if (getError('notes'); as err) {
+        <p class="mt-1 text-xs text-red-600">{{ err }}</p>
+      }
+    </div>
+
+    @if (client()) {
+      <label class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+        <input
+          type="checkbox"
+          formControlName="isActive"
+          class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+        />
+        Active client
+      </label>
+    }
+
+    <div class="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
+      <button
+        type="button"
+        [disabled]="submitting()"
+        (click)="closed.emit()"
+        class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        [disabled]="submitting()"
+        class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+      >
+        @if (submitting()) {
+          <lucide-icon [img]="Loader2" class="h-4 w-4 animate-spin" />
+        }
+        {{ client() ? 'Save changes' : 'Create client' }}
+      </button>
+    </div>
+  </form>
+</app-modal>

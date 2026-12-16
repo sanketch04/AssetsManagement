@@ -24,8 +24,18 @@
 
 - **Initial load / Refresh button click**: shows card/table skeletons (`loading`), calls `GET /api/dashboard/summary`; on success renders 7 KPI cards, 6 cost cards, doughnut & bar charts, category breakdown table, warranty status list, top departments bars, recently assigned, recently collected with damage, and recent activity feed.
 - **Dashboard load failure**: shows error panel with message (fallback `'Failed to load dashboard summary.'`) and `'Try again'` button that retries `GET /api/dashboard/summary`.
-- **KPI / Cost / Category / Warranty drilldown links**: clicking cards or category/warranty links navigates to `/assets` with matching query params (`isAssigned=true`, `status=Available`, `status=UnderRepair`, `condition=Damaged`, `status=Retired`, `categoryId=...`, `warrantyExpiringInDays=30`) or `/employees`.
-- **Add asset CTA button in header**: opens `app-asset-form-modal` (`'Add asset'`); saving closes modal and reloads `GET /api/dashboard/summary` without navigating away.
+- **KPI / Cost / Category / Warranty drilldown links**: clicking `Under repair`, `Damaged`, `Retired`, or `Employees holding` opens `app-dashboard-details-dialog` scoped to the active category & workspace scope; other KPI/cost/category/warranty links navigate to `/assets`.
+- **Add asset CTA button in header**: opens `app-asset-form-modal` (`'Add asset'` in Zest scope, `'Add client asset'` in Client scope); saving closes modal and reloads `GET /api/dashboard/summary` without navigating away.
+
+## Workspace Scope & Clients (`/clients`, `/clients/:id`)
+
+- **Default scope on fresh open/reload**: sidebar switcher defaults to `'Zest - Assets'` (`Company`) and top bar shows `'Zest assets'` chip; not persisted to `localStorage`.
+- **Workspace switcher (`Zest - Assets` | `Client - Assets`)**: keyboard navigable (`ArrowUp`, `ArrowDown`, `Enter`, `Space`, `Escape`, click outside); switching to Client scope shows `Clients` nav item (`Client assets` label for `/assets`) and updates top bar chip to `'Client assets'`. Switching back from `/clients*` navigates to `/dashboard`.
+- **Client Dashboard (`scope=Client`)**: displays `Total clients` + `Total client assets` count cards, hides all cost cards and `Total cost` columns, renders `Assets by client` table linking to `/clients/:id` and `/assets?clientId=...`.
+- **Clients list (`/clients`)**: entering switches scope to `Client`; supports search, active filter, modal create/edit (read-only generated `CLI-n` code, toast with generated code), and confirm-dialog deactivation (surfaces API error if client still has assigned assets).
+- **Client detail (`/clients/:id`)**: shows client info card, count tiles, client's assets table, Edit client modal, and `'Add client asset'` button opening `app-asset-form-modal` with the client preselected.
+- **Client asset form & detail**: in Client scope, requires Client selector, hides Cost field (defaults to 0), renames Purchase date label to `'Received date'`, generates `CLT-{CODE}-{00001}` tag, and displays Client link (no Cost) on hero card; opening an asset detail page auto-switches scope to match the asset owner.
+- **Employee detail Owner column**: `Currently holding` and `Past assets` include both Zest and client assets with an `Owner` badge (`'Zest'` or client name).
 
 ## Categories (`/categories`)
 

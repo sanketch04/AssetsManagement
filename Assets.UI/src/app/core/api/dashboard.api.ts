@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { buildHttpParams } from '../../shared/utils/http-params.util';
-import { ApiResponse, DashboardSummaryDto } from '../models';
+import { ApiResponse, AssetScope, DashboardSummaryDto } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class DashboardApi {
@@ -16,8 +16,11 @@ export class DashboardApi {
 
   // #region Public Methods
 
-  getSummary(categoryId?: number | null): Observable<DashboardSummaryDto> {
-    const params = buildHttpParams({ categoryId: categoryId ?? undefined });
+  getSummary(categoryId?: number | null, scope?: AssetScope): Observable<DashboardSummaryDto> {
+    const params = buildHttpParams({
+      categoryId: categoryId ?? undefined,
+      scope: scope ?? undefined,
+    });
     return this.http
       .get<ApiResponse<DashboardSummaryDto>>(`${this.baseUrl}/summary`, { params })
       .pipe(map((res) => res.data));

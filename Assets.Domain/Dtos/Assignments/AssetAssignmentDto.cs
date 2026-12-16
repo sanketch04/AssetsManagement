@@ -19,6 +19,10 @@ public sealed class AssetAssignmentDto
 
     public string CategoryName { get; set; } = string.Empty;
 
+    public bool IsClientAsset { get; set; }
+
+    public string? ClientName { get; set; }
+
     public int EmployeeId { get; set; }
 
     public string EmployeeCode { get; set; } = string.Empty;

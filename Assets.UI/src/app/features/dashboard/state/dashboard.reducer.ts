@@ -2,6 +2,7 @@
 
 import { createFeature, createReducer, on } from '@ngrx/store';
 import { AssetListDto, CategoryDto, DashboardSummaryDto, PagedResult } from '../../../core/models';
+import { ScopeActions } from '../../../core/state/scope/scope.actions';
 import { DashboardEmployeeHoldingItem } from '../dialogs/dashboard-details-dialog/dashboard-details.model';
 import { DashboardActions } from './dashboard.actions';
 
@@ -33,6 +34,16 @@ export const dashboardFeature = createFeature({
   name: 'dashboard',
   reducer: createReducer(
     initialState,
+    on(ScopeActions.setScope, (state) => ({
+      ...state,
+      summary: null,
+      loading: true,
+      error: null,
+      detailsAssets: null,
+      detailsEmployees: null,
+      detailsLoading: false,
+      detailsError: null,
+    })),
     on(DashboardActions.initializeDashboard, (state) => ({
       ...state,
       loading: true,

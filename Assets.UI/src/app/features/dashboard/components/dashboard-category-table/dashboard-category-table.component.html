@@ -2,7 +2,9 @@
   <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
     <div>
       <h2 class="text-sm font-semibold text-slate-900">Category breakdown</h2>
-      <p class="mt-0.5 text-xs text-slate-500">Asset counts and total cost by category</p>
+      <p class="mt-0.5 text-xs text-slate-500">
+        {{ showCost() ? 'Asset counts and total cost by category' : 'Asset counts by category' }}
+      </p>
     </div>
   </div>
 
@@ -19,7 +21,9 @@
             <th class="px-4 py-3 text-right">In use</th>
             <th class="px-4 py-3 text-right">Under repair</th>
             <th class="px-4 py-3 text-right">Retired</th>
-            <th class="px-5 py-3 text-right">Total cost</th>
+            @if (showCost()) {
+              <th class="px-5 py-3 text-right">Total cost</th>
+            }
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
@@ -40,7 +44,9 @@
               <td class="px-4 py-3 text-right text-blue-700 tabular-nums">{{ row.inUse }}</td>
               <td class="px-4 py-3 text-right text-amber-700 tabular-nums">{{ row.underRepair }}</td>
               <td class="px-4 py-3 text-right text-slate-500 tabular-nums">{{ row.retired }}</td>
-              <td class="px-5 py-3 text-right font-medium text-slate-900 tabular-nums">{{ row.totalCost | money }}</td>
+              @if (showCost()) {
+                <td class="px-5 py-3 text-right font-medium text-slate-900 tabular-nums">{{ row.totalCost | money }}</td>
+              }
             </tr>
           }
         </tbody>

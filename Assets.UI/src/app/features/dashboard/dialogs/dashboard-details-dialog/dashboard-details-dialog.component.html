@@ -108,7 +108,9 @@
                 <th scope="col" class="px-3.5 py-2.5 text-left">Serial #</th>
                 <th scope="col" class="px-3.5 py-2.5 text-left">Status</th>
                 <th scope="col" class="px-3.5 py-2.5 text-left">Condition</th>
-                <th scope="col" class="px-3.5 py-2.5 text-right">Cost</th>
+                @if (showCost()) {
+                  <th scope="col" class="px-3.5 py-2.5 text-right">Cost</th>
+                }
                 <th scope="col" class="px-3.5 py-2.5 text-left">Location</th>
                 <th scope="col" class="px-3.5 py-2.5 text-left">Assignee</th>
               </tr>
@@ -144,9 +146,11 @@
                   <td class="px-3.5 py-2.5 whitespace-nowrap">
                     <app-condition-badge [condition]="asset.currentCondition" />
                   </td>
-                  <td class="px-3.5 py-2.5 whitespace-nowrap text-right font-medium text-slate-900 tabular-nums">
-                    {{ asset.cost | money }}
-                  </td>
+                  @if (showCost()) {
+                    <td class="px-3.5 py-2.5 whitespace-nowrap text-right font-medium text-slate-900 tabular-nums">
+                      {{ asset.cost | money }}
+                    </td>
+                  }
                   <td class="px-3.5 py-2.5 whitespace-nowrap text-slate-600">{{ asset.location }}</td>
                   <td class="px-3.5 py-2.5 whitespace-nowrap">
                     @if (asset.currentHolderName) {
@@ -176,9 +180,11 @@
                 <p class="mt-0.5 truncate text-sm font-medium text-slate-900">{{ asset.name }}</p>
                 <p class="text-xs text-slate-500">{{ asset.brand }} · {{ asset.model }}</p>
               </div>
-              <span class="shrink-0 text-sm font-semibold text-slate-900 tabular-nums">
-                {{ asset.cost | money }}
-              </span>
+              @if (showCost()) {
+                <span class="shrink-0 text-sm font-semibold text-slate-900 tabular-nums">
+                  {{ asset.cost | money }}
+                </span>
+              }
             </div>
 
             <div class="mt-2.5 flex flex-wrap items-center gap-1.5">

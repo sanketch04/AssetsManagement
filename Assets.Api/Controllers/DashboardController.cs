@@ -1,6 +1,7 @@
 using Assets.Common.Constants;
 using Assets.Common.Responses;
 using Assets.Domain.Dtos.Dashboard;
+using Assets.Domain.Enums;
 using Assets.Domain.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -33,9 +34,10 @@ public sealed class DashboardController : ControllerBase
     [HttpGet("summary")]
     public async Task<ActionResult<ApiResponse<DashboardSummaryDto>>> GetSummaryAsync(
         [FromQuery] int? categoryId,
-        CancellationToken cancellationToken)
+        [FromQuery] AssetScope scope = AssetScope.Company,
+        CancellationToken cancellationToken = default)
     {
-        var result = await _dashboardService.GetSummaryAsync(categoryId, cancellationToken);
+        var result = await _dashboardService.GetSummaryAsync(scope, categoryId, cancellationToken);
         return Ok(ApiResponse<DashboardSummaryDto>.Ok(result));
     }
 

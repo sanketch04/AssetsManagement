@@ -1,5 +1,5 @@
 import { PagedRequest } from './api-response.model';
-import { AssetCondition } from './enums.model';
+import { AssetCondition, AssetScope } from './enums.model';
 
 export interface AssetAssignmentDto {
   id: number;
@@ -7,6 +7,8 @@ export interface AssetAssignmentDto {
   assetTag: string;
   assetName: string;
   categoryName: string;
+  isClientAsset: boolean;
+  clientName: string | null;
   employeeId: number;
   employeeCode: string;
   employeeName: string;
@@ -46,6 +48,8 @@ export interface AssignmentFilterRequest extends PagedRequest {
   isActive?: boolean;
   employeeId?: number;
   assetId?: number;
+  scope?: AssetScope;
+  clientId?: number;
   fromDate?: string;
   toDate?: string;
 }

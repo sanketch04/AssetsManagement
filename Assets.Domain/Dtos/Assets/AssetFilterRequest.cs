@@ -21,5 +21,9 @@ public sealed class AssetFilterRequest : PagedRequest
 
     public bool? IsDamaged { get; set; }
 
+    public AssetScope Scope { get; set; } = AssetScope.Company;
+
+    public int? ClientId { get; set; }
+
     #endregion
 }

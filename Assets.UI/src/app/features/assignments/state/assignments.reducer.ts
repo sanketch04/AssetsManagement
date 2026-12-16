@@ -8,6 +8,7 @@ import {
   OperationStatus,
   PagedResult,
 } from '../../../core/models';
+import { ScopeActions } from '../../../core/state/scope/scope.actions';
 import { ParsedApiError } from '../../../shared/utils/error.util';
 import { AssignmentsActions } from './assignments.actions';
 
@@ -33,6 +34,11 @@ export const assignmentsFeature = createFeature({
   name: 'assignments',
   reducer: createReducer(
     initialState,
+    on(ScopeActions.setScope, (state) => ({
+      ...state,
+      paged: null,
+      loading: true,
+    })),
     on(AssignmentsActions.loadAssignments, (state, { query }) => ({
       ...state,
       query,

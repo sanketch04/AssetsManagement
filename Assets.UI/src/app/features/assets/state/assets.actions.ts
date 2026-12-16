@@ -12,6 +12,7 @@ import {
   AssetSendToRepairDto,
   CategoryDto,
   CategoryFieldDefinitionDto,
+  ClientLookupDto,
   CreateAssetDto,
   PagedRequest,
   PagedResult,
@@ -27,10 +28,13 @@ export const AssetsActions = createActionGroup({
     'Load Assets Failure': emptyProps(),
     'Load List Categories': emptyProps(),
     'Load List Categories Success': props<{ categories: CategoryDto[] }>(),
+    'Load List Clients': emptyProps(),
+    'Load List Clients Success': props<{ clients: ClientLookupDto[] }>(),
     'Clear Form State': emptyProps(),
     'Load Form Data': props<{ assetId: number | null }>(),
     'Load Form Data Success': props<{
       categories: CategoryDto[];
+      clients: ClientLookupDto[];
       asset: AssetDetailDto | null;
     }>(),
     'Load Form Data Failure': emptyProps(),

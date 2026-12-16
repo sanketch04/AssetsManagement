@@ -28,6 +28,7 @@ public sealed class DashboardRepository : IDashboardRepository
 
     public async Task<DashboardSummaryDto> GetSummaryAsync(
         DateTime utcNow,
+        AssetScope scope = AssetScope.Company,
         int? categoryId = null,
         CancellationToken cancellationToken = default)
     {
@@ -35,7 +36,7 @@ public sealed class DashboardRepository : IDashboardRepository
         var today = utcNow.Date;
         var windowEnd = today.AddDays(warrantyWindowDays);
 
-        var assetsQuery = _dbContext.Assets.AsNoTracking();
+        var assetsQuery = _dbContext.Assets.AsNoTracking().WhereInScope(scope);
         if (categoryId.HasValue)
         {
             assetsQuery = assetsQuery.Where(a => a.CategoryId == categoryId.Value);
@@ -58,6 +59,7 @@ public sealed class DashboardRepository : IDashboardRepository
 
         var activeAssignmentsQuery = _dbContext.AssetAssignments
             .AsNoTracking()
+            .WhereInScope(scope)
             .Where(a => a.ReturnedOn == null);
         if (categoryId.HasValue)
         {
@@ -69,12 +71,19 @@ public sealed class DashboardRepository : IDashboardRepository
             .Distinct()
             .CountAsync(cancellationToken);
 
-        var categoryBreakdown = await GetCategoryBreakdownAsync(categoryId, cancellationToken);
-        var warrantyStats = await GetWarrantySummaryAsync(today, windowEnd, categoryId, cancellationToken);
-        var topDepartments = await GetTopDepartmentsAsync(categoryId, cancellationToken);
-        var recentlyAssigned = await GetRecentlyAssignedAsync(categoryId, cancellationToken);
-        var recentlyDamaged = await GetRecentlyDamagedReturnsAsync(categoryId, cancellationToken);
-        var recentActivity = await GetRecentActivityAsync(categoryId, cancellationToken);
+        var categoryBreakdown = await GetCategoryBreakdownAsync(scope, categoryId, cancellationToken);
+        var warrantyStats = await GetWarrantySummaryAsync(today, windowEnd, scope, categoryId, cancellationToken);
+        var topDepartments = await GetTopDepartmentsAsync(scope, categoryId, cancellationToken);
+        var recentlyAssigned = await GetRecentlyAssignedAsync(scope, categoryId, cancellationToken);
+        var recentlyDamaged = await GetRecentlyDamagedReturnsAsync(scope, categoryId, cancellationToken);
+        var recentActivity = await GetRecentActivityAsync(scope, categoryId, cancellationToken);
+
+        var totalClients = 0;
+        IReadOnlyList<ClientAssetSummaryDto> assetsByClient = [];
+        if (scope == AssetScope.Client)
+        {
+            (totalClients, assetsByClient) = await GetClientSummaryAsync(categoryId, cancellationToken);
+        }
 
         var totals = new DashboardTotalsDto
         {
@@ -131,7 +140,9 @@ public sealed class DashboardRepository : IDashboardRepository
             TopDepartments = topDepartments,
             RecentlyAssigned = recentlyAssigned,
             RecentlyCollectedWithDamage = recentlyDamaged,
-            RecentActivity = recentActivity
+            RecentActivity = recentActivity,
+            TotalClients = totalClients,
+            AssetsByClient = assetsByClient
         };
     }
 
@@ -140,44 +151,129 @@ public sealed class DashboardRepository : IDashboardRepository
     #region Private Methods
 
     private async Task<List<CategoryBreakdownItemDto>> GetCategoryBreakdownAsync(
+        AssetScope scope,
         int? categoryId,
         CancellationToken cancellationToken)
     {
-        var query = _dbContext.Categories
+        var categoryQuery = _dbContext.Categories
             .AsNoTracking()
             .Where(c => c.IsActive);
 
+        var assetQuery = _dbContext.Assets
+            .AsNoTracking()
+            .WhereInScope(scope);
+
         if (categoryId.HasValue)
         {
-            query = query.Where(c => c.Id == categoryId.Value);
+            categoryQuery = categoryQuery.Where(c => c.Id == categoryId.Value);
+            assetQuery = assetQuery.Where(a => a.CategoryId == categoryId.Value);
         }
 
-        return await query
-            .Select(c => new CategoryBreakdownItemDto
+        var categories = await categoryQuery
+            .Select(c => new { c.Id, c.Name, c.Code })
+            .ToListAsync(cancellationToken);
+
+        var assetStats = await assetQuery
+            .GroupBy(a => a.CategoryId)
+            .Select(g => new
             {
-                CategoryId = c.Id,
-                CategoryName = c.Name,
-                CategoryCode = c.Code,
-                Total = c.Assets.Count(),
-                Available = c.Assets.Count(a => a.Status == AssetStatus.Available),
-                InUse = c.Assets.Count(a => a.Status == AssetStatus.Assigned),
-                UnderRepair = c.Assets.Count(a => a.Status == AssetStatus.UnderRepair),
-                Retired = c.Assets.Count(a => a.Status == AssetStatus.Retired),
-                TotalCost = c.Assets.Sum(a => (decimal?)a.Cost) ?? 0m
+                CategoryId = g.Key,
+                Total = g.Count(),
+                Available = g.Count(a => a.Status == AssetStatus.Available),
+                InUse = g.Count(a => a.Status == AssetStatus.Assigned),
+                UnderRepair = g.Count(a => a.Status == AssetStatus.UnderRepair),
+                Retired = g.Count(a => a.Status == AssetStatus.Retired),
+                TotalCost = g.Sum(a => a.Cost)
+            })
+            .ToDictionaryAsync(x => x.CategoryId, cancellationToken);
+
+        return categories
+            .Select(c =>
+            {
+                var stats = assetStats.GetValueOrDefault(c.Id);
+                return new CategoryBreakdownItemDto
+                {
+                    CategoryId = c.Id,
+                    CategoryName = c.Name,
+                    CategoryCode = c.Code,
+                    Total = stats?.Total ?? 0,
+                    Available = stats?.Available ?? 0,
+                    InUse = stats?.InUse ?? 0,
+                    UnderRepair = stats?.UnderRepair ?? 0,
+                    Retired = stats?.Retired ?? 0,
+                    TotalCost = stats?.TotalCost ?? 0m
+                };
             })
             .OrderByDescending(c => c.Total)
             .ThenBy(c => c.CategoryName)
+            .ToList();
+    }
+
+    private async Task<(int TotalClients, IReadOnlyList<ClientAssetSummaryDto> AssetsByClient)> GetClientSummaryAsync(
+        int? categoryId,
+        CancellationToken cancellationToken)
+    {
+        var clients = await _dbContext.Clients
+            .AsNoTracking()
+            .Where(c => c.IsActive)
+            .Select(c => new { c.Id, c.Name, c.Code })
             .ToListAsync(cancellationToken);
+
+        var clientAssetsQuery = _dbContext.Assets
+            .AsNoTracking()
+            .WhereInScope(AssetScope.Client);
+
+        if (categoryId.HasValue)
+        {
+            clientAssetsQuery = clientAssetsQuery.Where(a => a.CategoryId == categoryId.Value);
+        }
+
+        var statsByClient = await clientAssetsQuery
+            .GroupBy(a => a.ClientId!.Value)
+            .Select(g => new
+            {
+                ClientId = g.Key,
+                Total = g.Count(),
+                InUse = g.Count(a => a.Status == AssetStatus.Assigned),
+                Available = g.Count(a => a.Status == AssetStatus.Available),
+                UnderRepair = g.Count(a => a.Status == AssetStatus.UnderRepair),
+                Retired = g.Count(a => a.Status == AssetStatus.Retired)
+            })
+            .ToDictionaryAsync(x => x.ClientId, cancellationToken);
+
+        var summary = clients
+            .Select(c =>
+            {
+                var stats = statsByClient.GetValueOrDefault(c.Id);
+                return new ClientAssetSummaryDto
+                {
+                    ClientId = c.Id,
+                    ClientName = c.Name,
+                    ClientCode = c.Code,
+                    Total = stats?.Total ?? 0,
+                    InUse = stats?.InUse ?? 0,
+                    Available = stats?.Available ?? 0,
+                    UnderRepair = stats?.UnderRepair ?? 0,
+                    Retired = stats?.Retired ?? 0
+                };
+            })
+            .OrderByDescending(c => c.Total)
+            .ThenBy(c => c.ClientName)
+            .ToList();
+
+        return (clients.Count, summary);
     }
 
     private async Task<(int ExpiringCount, int ExpiredCount, List<WarrantyExpiringAssetDto> ExpiringSoon)> GetWarrantySummaryAsync(
         DateTime today,
         DateTime windowEnd,
+        AssetScope scope,
         int? categoryId,
         CancellationToken cancellationToken)
     {
         var activeWithWarranty = _dbContext.Assets
             .AsNoTracking()
+            .WhereInScope(scope)
             .Where(a => a.Status != AssetStatus.Retired && a.WarrantyExpiryDate.HasValue);
 
         if (categoryId.HasValue)
@@ -211,11 +307,13 @@ public sealed class DashboardRepository : IDashboardRepository
     }
 
     private async Task<List<DepartmentUsageDto>> GetTopDepartmentsAsync(
+        AssetScope scope,
         int? categoryId,
         CancellationToken cancellationToken)
     {
         var query = _dbContext.AssetAssignments
             .AsNoTracking()
+            .WhereInScope(scope)
             .Where(a => a.ReturnedOn == null);
 
         if (categoryId.HasValue)
@@ -236,11 +334,13 @@ public sealed class DashboardRepository : IDashboardRepository
     }
 
     private async Task<List<RecentAssignmentSummaryDto>> GetRecentlyAssignedAsync(
+        AssetScope scope,
         int? categoryId,
         CancellationToken cancellationToken)
     {
         var query = _dbContext.AssetAssignments
-            .AsNoTracking();
+            .AsNoTracking()
+            .WhereInScope(scope);
 
         if (categoryId.HasValue)
         {
@@ -264,11 +364,13 @@ public sealed class DashboardRepository : IDashboardRepository
     }
 
     private async Task<List<RecentDamagedReturnDto>> GetRecentlyDamagedReturnsAsync(
+        AssetScope scope,
         int? categoryId,
         CancellationToken cancellationToken)
     {
         var query = _dbContext.AssetAssignments
             .AsNoTracking()
+            .WhereInScope(scope)
             .Where(a => a.ReturnedOn != null && a.HasDamage);
 
         if (categoryId.HasValue)
@@ -294,11 +396,13 @@ public sealed class DashboardRepository : IDashboardRepository
     }
 
     private async Task<List<AssetHistoryDto>> GetRecentActivityAsync(
+        AssetScope scope,
         int? categoryId,
         CancellationToken cancellationToken)
     {
         var query = _dbContext.AssetHistories
-            .AsNoTracking();
+            .AsNoTracking()
+            .WhereInScope(scope);
 
         if (categoryId.HasValue)
         {

@@ -7,7 +7,9 @@ Full-stack architecture connecting the Angular 21 + NgRx UI (`Assets.UI/`) to th
 | Feature | Angular Page (`Assets.UI`) | NgRx Slice (`state/`) | API Endpoints (`Assets.Api`) | Controller | Backend Service (`Assets.Infrastructure`) | Repository (`Assets.Infrastructure`) | Entity / Table |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Auth** | `features/auth/pages/login` | `core/state/auth` (root) | `POST /api/auth/login`, `GET /api/auth/me` | `AuthController` | `AuthService`, `JwtTokenGenerator` | `IUserRepository` / `UserRepository` | `User` (`Users`) |
-| **Dashboard** | `features/dashboard/pages/dashboard` | `features/dashboard/state` | `GET /api/dashboard/summary` | `DashboardController` | `DashboardService` | `IDashboardRepository` / `DashboardRepository` | Grouped queries over `Assets`, `Categories`, `Employees`, `AssetAssignments`, `AssetHistories` |
+| **Scope** | `layout/shell` switcher & topbar chip | `core/state/scope` (root, `Company` / `Client`) | Scope query parameter (`scope=Company|Client`) on `/dashboard`, `/assets`, `/assignments` | — | — | `AssetQueryExtensions.WhereInScope` | `Assets.ClientId` (`NULL` = Zest, non-null = Client) |
+| **Dashboard** | `features/dashboard/pages/dashboard` | `features/dashboard/state` | `GET /api/dashboard/summary?scope=...` | `DashboardController` | `DashboardService` | `IDashboardRepository` / `DashboardRepository` | Grouped queries over `Assets`, `Clients`, `Categories`, `Employees`, `AssetAssignments`, `AssetHistories` |
+| **Clients** | `features/clients/pages/clients-list`, `client-detail` | `features/clients/state` | `GET/POST/PUT/DELETE /api/clients`, `GET /api/clients/dropdown` | `ClientsController` | `ClientService` | `IClientRepository` / `ClientRepository`, `IAssetRepository` | `Client` (`Clients`), `Asset` (`Assets`) |
 | **Categories** | `features/categories/pages/categories` | `features/categories/state` | `GET/POST/PUT/DELETE /api/categories`, `GET /api/categories/{id}/field-template` | `CategoriesController` | `CategoryService` | `ICategoryRepository` / `CategoryRepository` | `Category` (`Categories`) |
 | **Employees** | `features/employees/pages/employees-list`, `employee-detail` | `features/employees/state` | `GET/POST/PUT/DELETE /api/employees`, `GET /api/employees/dropdown`, `GET /api/employees/search?q=`, `GET /api/employees/{id}/assets` | `EmployeesController` | `EmployeeService` | `IEmployeeRepository` / `EmployeeRepository` | `Employee` (`Employees`) |
 | **Assets** | `features/assets/pages/assets-list`, `asset-form`, `asset-detail` | `features/assets/state` | `GET/POST/PUT/DELETE /api/assets`, `POST /api/assets/{id}/retire`, `send-to-repair`, `mark-repaired`, `POST/DELETE /api/assets/{id}/image`, `GET /api/assets/{id}/history`, `/assignments` | `AssetsController` | `AssetService`, `AssetSpecValidator`, `LocalImageStorageService` | `IAssetRepository`, `ICategoryRepository`, `IAssignmentRepository`, `IAssetHistoryRepository` | `Asset` (`Assets`), `AssetHistory` (`AssetHistories`), `AssetAssignment` (`AssetAssignments`) |
@@ -27,11 +29,11 @@ Dependency flow: `Assets.Common` <- `Assets.Domain` <- `Assets.Infrastructure` <
   - `Helpers/`: `IClock` and `SystemClock` for deterministic UTC time handling.
 
 - **`Assets.Domain`** (depends on `Assets.Common`)
-  - `Entities/`: EF Core domain models (`BaseEntity`, `User`, `Employee`, `Category`, `Asset`, `AssetAssignment`, `AssetHistory`).
-  - `Enums/`: `UserRole`, `AssetStatus`, `AssetCondition`, `AssetHistoryEventType`.
-  - `Interfaces/`: contracts for repositories (`IGenericRepository<T>`, module repositories, `IUnitOfWork`) and services (`IAuthService`, `IAssetService`, `IAssignmentService`, `ICategoryService`, `IEmployeeService`, `IDashboardService`, `IUserService`, `IImageStorageService`, `IJwtTokenGenerator`, `ICurrentUserService`).
+  - `Entities/`: EF Core domain models (`BaseEntity`, `User`, `Employee`, `Client`, `Category`, `Asset`, `AssetAssignment`, `AssetHistory`).
+  - `Enums/`: `UserRole`, `AssetStatus`, `AssetCondition`, `AssetHistoryEventType`, `AssetScope`.
+  - `Interfaces/`: contracts for repositories (`IGenericRepository<T>`, module repositories including `IClientRepository`, `IUnitOfWork`) and services (`IAuthService`, `IAssetService`, `IAssignmentService`, `ICategoryService`, `IClientService`, `IEmployeeService`, `IDashboardService`, `IUserService`, `IImageStorageService`, `IJwtTokenGenerator`, `ICurrentUserService`).
   - `Dtos/`: request/response contracts grouped per module (controllers never expose entities).
-  - `Mappings/`: AutoMapper 14 profiles (`AssetProfile`, `AssignmentProfile`, `CategoryProfile`, `EmployeeProfile`, `UserProfile`).
+  - `Mappings/`: AutoMapper 14 profiles (`AssetProfile`, `AssignmentProfile`, `CategoryProfile`, `ClientProfile`, `EmployeeProfile`, `UserProfile`).
 
 - **`Assets.Infrastructure`** (depends on `Assets.Domain`, `Assets.Common`)
   - `Data/`: `AssetsDbContext` (audit field interceptor logic on `SaveChanges`, global soft-delete filters, Fluent API) and `AssetsModelRelationships` (indexes, filtered unique constraint on active `AssetAssignment`, delete behaviors), plus `Data/Seed/DbSeeder.cs` and EF `Migrations/`.

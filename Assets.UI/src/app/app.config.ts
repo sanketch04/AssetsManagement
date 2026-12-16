@@ -9,6 +9,7 @@ import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { AuthEffects } from './core/state/auth/auth.effects';
 import { authFeature } from './core/state/auth/auth.reducer';
+import { scopeFeature } from './core/state/scope/scope.reducer';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -16,7 +17,10 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
     provideStore(
-      { [authFeature.name]: authFeature.reducer },
+      {
+        [authFeature.name]: authFeature.reducer,
+        [scopeFeature.name]: scopeFeature.reducer,
+      },
       {
         runtimeChecks: {
           strictStateImmutability: isDevMode(),

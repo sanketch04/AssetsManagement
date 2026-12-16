@@ -3,9 +3,10 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
-import { catchError, exhaustMap, map, mergeMap, of, switchMap } from 'rxjs';
+import { catchError, exhaustMap, forkJoin, map, mergeMap, of, switchMap } from 'rxjs';
 import { AssetsApi } from '../../../core/api/assets.api';
 import { CategoriesApi } from '../../../core/api/categories.api';
+import { ClientsApi } from '../../../core/api/clients.api';
 import { ToastService } from '../../../core/services/toast.service';
 import { extractApiError } from '../../../shared/utils/error.util';
 import { AssetsActions } from './assets.actions';
@@ -17,6 +18,7 @@ export class AssetsEffects {
   private readonly actions$ = inject(Actions);
   private readonly assetsApi = inject(AssetsApi);
   private readonly categoriesApi = inject(CategoriesApi);
+  private readonly clientsApi = inject(ClientsApi);
   private readonly toastService = inject(ToastService);
   private readonly router = inject(Router);
 
@@ -53,60 +55,94 @@ export class AssetsEffects {
     ),
   );
 
+  loadListClients$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(AssetsActions.loadListClients),
+      switchMap(() =>
+        this.clientsApi.getDropdown().pipe(
+          map((clients) => AssetsActions.loadListClientsSuccess({ clients })),
+          catchError(() => of(AssetsActions.loadListClientsSuccess({ clients: [] }))),
+        ),
+      ),
+    ),
+  );
+
   loadFormData$ = createEffect(() =>
     this.actions$.pipe(
       ofType(AssetsActions.loadFormData),
       switchMap(({ assetId }) =>
-        this.categoriesApi
-          .getPaged({ page: 1, pageSize: 100, isActive: true, sortBy: 'name', sortDirection: 'asc' })
-          .pipe(
-            switchMap((catPage) => {
-              if (!assetId) {
-                return of(
-                  AssetsActions.loadFormDataSuccess({ categories: catPage.items, asset: null }),
-                );
-              }
+        forkJoin({
+          catPage: this.categoriesApi.getPaged({
+            page: 1,
+            pageSize: 100,
+            isActive: true,
+            sortBy: 'name',
+            sortDirection: 'asc',
+          }),
+          clients: this.clientsApi.getDropdown().pipe(catchError(() => of([]))),
+        }).pipe(
+          switchMap(({ catPage, clients }) => {
+            if (!assetId) {
+              return of(
+                AssetsActions.loadFormDataSuccess({
+                  categories: catPage.items,
+                  clients,
+                  asset: null,
+                }),
+              );
+            }
 
-              return this.assetsApi.getById(assetId).pipe(
-                switchMap((asset) => {
-                  if (asset.status === 'Retired') {
-                    this.toastService.warning('Retired assets cannot be edited.');
-                    void this.router.navigate(['/assets', asset.id]);
-                    return of(AssetsActions.loadFormDataFailure());
-                  }
+            return this.assetsApi.getById(assetId).pipe(
+              switchMap((asset) => {
+                if (asset.status === 'Retired') {
+                  this.toastService.warning('Retired assets cannot be edited.');
+                  void this.router.navigate(['/assets', asset.id]);
+                  return of(AssetsActions.loadFormDataFailure());
+                }
 
-                  const existsInActive = catPage.items.some((c) => c.id === asset.categoryId);
-                  if (existsInActive) {
-                    return of(
-                      AssetsActions.loadFormDataSuccess({ categories: catPage.items, asset }),
-                    );
-                  }
+                const existsInActive = catPage.items.some((c) => c.id === asset.categoryId);
+                if (existsInActive) {
+                  return of(
+                    AssetsActions.loadFormDataSuccess({
+                      categories: catPage.items,
+                      clients,
+                      asset,
+                    }),
+                  );
+                }
 
-                  // Load inactive category so its template fields still render in edit mode.
-                  return this.categoriesApi.getById(asset.categoryId).pipe(
-                    map((cat) =>
+                // Load inactive category so its template fields still render in edit mode.
+                return this.categoriesApi.getById(asset.categoryId).pipe(
+                  map((cat) =>
+                    AssetsActions.loadFormDataSuccess({
+                      categories: [...catPage.items, cat],
+                      clients,
+                      asset,
+                    }),
+                  ),
+                  catchError(() =>
+                    of(
                       AssetsActions.loadFormDataSuccess({
-                        categories: [...catPage.items, cat],
+                        categories: catPage.items,
+                        clients,
                         asset,
                       }),
                     ),
-                    catchError(() =>
-                      of(AssetsActions.loadFormDataSuccess({ categories: catPage.items, asset })),
-                    ),
-                  );
-                }),
-                catchError((err: unknown) => {
-                  this.toastService.error(extractApiError(err, 'Failed to load asset.').message);
-                  void this.router.navigate(['/assets']);
-                  return of(AssetsActions.loadFormDataFailure());
-                }),
-              );
-            }),
-            catchError((err: unknown) => {
-              this.toastService.error(extractApiError(err, 'Failed to load categories.').message);
-              return of(AssetsActions.loadFormDataFailure());
-            }),
-          ),
+                  ),
+                );
+              }),
+              catchError((err: unknown) => {
+                this.toastService.error(extractApiError(err, 'Failed to load asset.').message);
+                void this.router.navigate(['/assets']);
+                return of(AssetsActions.loadFormDataFailure());
+              }),
+            );
+          }),
+          catchError((err: unknown) => {
+            this.toastService.error(extractApiError(err, 'Failed to load categories.').message);
+            return of(AssetsActions.loadFormDataFailure());
+          }),
+        ),
       ),
     ),
   );

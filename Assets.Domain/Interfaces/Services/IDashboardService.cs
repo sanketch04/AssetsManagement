@@ -1,4 +1,5 @@
 using Assets.Domain.Dtos.Dashboard;
+using Assets.Domain.Enums;
 
 namespace Assets.Domain.Interfaces.Services;
 
@@ -13,6 +14,7 @@ public interface IDashboardService
     /// Retrieves the executive dashboard summary metrics and breakdowns.
     /// </summary>
     Task<DashboardSummaryDto> GetSummaryAsync(
+        AssetScope scope = AssetScope.Company,
         int? categoryId = null,
         CancellationToken cancellationToken = default);
 

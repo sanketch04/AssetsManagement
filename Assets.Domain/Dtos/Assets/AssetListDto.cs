@@ -24,6 +24,14 @@ public sealed class AssetListDto
 
     public string CategoryCode { get; set; } = string.Empty;
 
+    public int? ClientId { get; set; }
+
+    public string? ClientName { get; set; }
+
+    public string? ClientCode { get; set; }
+
+    public bool IsClientAsset { get; set; }
+
     public DateTime PurchaseDate { get; set; }
 
     public decimal Cost { get; set; }

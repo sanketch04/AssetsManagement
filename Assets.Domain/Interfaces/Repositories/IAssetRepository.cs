@@ -37,9 +37,9 @@ public interface IAssetRepository : IGenericRepository<Asset>
     Task<bool> HasAnyAssignmentHistoryAsync(int assetId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Generates the next sequential asset tag for a given prefix across all historical records.
+    /// Generates the next sequential asset tag for a given category across all historical records in the ownership scope.
     /// </summary>
-    Task<string> GenerateNextAssetTagAsync(string categoryCode, CancellationToken cancellationToken = default);
+    Task<string> GenerateNextAssetTagAsync(string categoryCode, bool isClientAsset = false, CancellationToken cancellationToken = default);
 
     #endregion
 }

@@ -1,6 +1,6 @@
 import { PagedRequest } from './api-response.model';
 import { AssetAssignmentDto } from './assignment.model';
-import { AssetCondition, AssetHistoryEventType, AssetStatus } from './enums.model';
+import { AssetCondition, AssetHistoryEventType, AssetScope, AssetStatus } from './enums.model';
 
 export interface AssetListDto {
   id: number;
@@ -12,6 +12,10 @@ export interface AssetListDto {
   categoryId: number;
   categoryName: string;
   categoryCode: string;
+  clientId: number | null;
+  clientName: string | null;
+  clientCode: string | null;
+  isClientAsset: boolean;
   purchaseDate: string;
   cost: number;
   warrantyExpiryDate: string | null;
@@ -35,6 +39,10 @@ export interface AssetDetailDto {
   categoryId: number;
   categoryName: string;
   categoryCode: string;
+  clientId: number | null;
+  clientName: string | null;
+  clientCode: string | null;
+  isClientAsset: boolean;
   requiresSerialNumber: boolean;
   purchaseDate: string;
   cost: number;
@@ -64,6 +72,8 @@ export interface AssetFilterRequest extends PagedRequest {
   assignedEmployeeId?: number;
   isAssigned?: boolean;
   isDamaged?: boolean;
+  scope?: AssetScope;
+  clientId?: number;
 }
 
 export interface CreateAssetDto {
@@ -72,6 +82,7 @@ export interface CreateAssetDto {
   brand: string;
   model: string;
   categoryId: number;
+  clientId?: number | null;
   purchaseDate: string;
   cost: number;
   warrantyExpiryDate: string | null;
@@ -87,6 +98,7 @@ export interface UpdateAssetDto {
   brand: string;
   model: string;
   categoryId: number;
+  clientId?: number | null;
   purchaseDate: string;
   cost: number;
   warrantyExpiryDate: string | null;

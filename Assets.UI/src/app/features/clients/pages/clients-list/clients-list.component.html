@@ -1,0 +1,175 @@
+<app-page-header title="Clients" subtitle="Manage client organizations and their company-held assets">
+  <button
+    type="button"
+    (click)="openCreate()"
+    class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+  >
+    <lucide-icon [img]="Plus" class="h-4 w-4" />
+    New client
+  </button>
+</app-page-header>
+
+<!-- Filters -->
+<div class="mb-4 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+  <div class="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+    <div class="relative flex-1 max-w-sm">
+      <lucide-icon
+        [img]="Search"
+        class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+      />
+      <input
+        type="search"
+        [value]="searchText()"
+        (input)="onSearchInput($event)"
+        placeholder="Search name, code, or contact..."
+        aria-label="Search clients"
+        class="w-full rounded-lg border border-slate-300 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+      />
+    </div>
+
+    <select
+      [value]="activeFilter()"
+      (change)="onActiveFilterChange($event)"
+      aria-label="Filter by active status"
+      class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+    >
+      <option value="all">All statuses</option>
+      <option value="true">Active only</option>
+      <option value="false">Inactive only</option>
+    </select>
+  </div>
+
+  @if (searchText() || activeFilter() !== 'all') {
+    <button
+      type="button"
+      (click)="clearFilters()"
+      class="self-start text-xs font-medium text-indigo-600 hover:text-indigo-700 sm:self-center"
+    >
+      Clear filters
+    </button>
+  }
+</div>
+
+@if (loading()) {
+  <app-skeleton variant="table" [rows]="6" [columns]="8" />
+} @else if (paged(); as result) {
+  @if (result.items.length === 0) {
+    <app-empty-state
+      icon="inbox"
+      title="No clients found"
+      description="Add your first client or adjust your search filters."
+    >
+      <button
+        type="button"
+        (click)="openCreate()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+      >
+        Add client
+      </button>
+    </app-empty-state>
+  } @else {
+    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="sticky top-0 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+              <th class="px-5 py-3 text-left">Code</th>
+              <th class="px-4 py-3 text-left">Name</th>
+              <th class="px-4 py-3 text-left">Contact</th>
+              <th class="px-4 py-3 text-left">Phone</th>
+              <th class="px-4 py-3 text-left">Email</th>
+              <th class="px-4 py-3 text-right">Assets</th>
+              <th class="px-4 py-3 text-right">Assigned</th>
+              <th class="px-4 py-3 text-left">Status</th>
+              <th class="px-5 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (client of result.items; track client.id) {
+              <tr class="cursor-pointer hover:bg-slate-50" [routerLink]="['/clients', client.id]">
+                <td class="px-5 py-3.5 font-mono text-xs font-semibold text-indigo-700 whitespace-nowrap">
+                  {{ client.code }}
+                </td>
+                <td class="px-4 py-3.5 font-medium text-slate-900 whitespace-nowrap">{{ client.name }}</td>
+                <td class="px-4 py-3.5 text-slate-700 whitespace-nowrap">{{ client.contactPersonName }}</td>
+                <td class="px-4 py-3.5 text-slate-600 whitespace-nowrap">{{ client.contactPhone }}</td>
+                <td class="px-4 py-3.5 text-slate-600 whitespace-nowrap">{{ client.contactEmail }}</td>
+                <td class="px-4 py-3.5 text-right font-medium text-slate-900 tabular-nums">{{ client.totalAssetsCount }}</td>
+                <td class="px-4 py-3.5 text-right font-medium text-blue-700 tabular-nums">{{ client.assignedAssetsCount }}</td>
+                <td class="px-4 py-3.5 whitespace-nowrap">
+                  <span
+                    class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset"
+                    [class]="
+                      client.isActive
+                        ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'
+                        : 'bg-slate-100 text-slate-600 ring-slate-500/20'
+                    "
+                  >
+                    {{ client.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="px-5 py-3.5 text-right whitespace-nowrap" (click)="$event.stopPropagation()">
+                  <div class="inline-flex items-center gap-1.5">
+                    <a
+                      [routerLink]="['/clients', client.id]"
+                      class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      <lucide-icon [img]="Eye" class="h-3.5 w-3.5" />
+                      View
+                    </a>
+                    <button
+                      type="button"
+                      (click)="openEdit(client)"
+                      class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      <lucide-icon [img]="Pencil" class="h-3.5 w-3.5" />
+                      Edit
+                    </button>
+                    @if (client.isActive) {
+                      <button
+                        type="button"
+                        (click)="confirmDeactivate(client)"
+                        class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+                      >
+                        <lucide-icon [img]="Ban" class="h-3.5 w-3.5" />
+                        Deactivate
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination
+        [page]="result.page"
+        [pageSize]="result.pageSize"
+        [totalCount]="result.totalCount"
+        [totalPages]="result.totalPages"
+        [hasPreviousPage]="result.hasPreviousPage"
+        [hasNextPage]="result.hasNextPage"
+        (pageChange)="onPageChange($event)"
+        (pageSizeChange)="onPageSizeChange($event)"
+      />
+    </div>
+  }
+}
+
+<app-client-form-modal
+  [isOpen]="modalOpen()"
+  [client]="editingClient()"
+  (closed)="modalOpen.set(false)"
+  (saved)="onModalSaved()"
+/>
+
+<app-confirm-dialog
+  [isOpen]="deactivateTarget() !== null"
+  title="Deactivate client"
+  [message]="'Deactivate ' + (deactivateTarget()?.name ?? '') + ' (' + (deactivateTarget()?.code ?? '') + ')? Clients with currently assigned assets cannot be deactivated.'"
+  confirmLabel="Deactivate"
+  [loading]="deactivating()"
+  (cancel)="deactivateTarget.set(null)"
+  (confirm)="onConfirmDeactivate()"
+/>

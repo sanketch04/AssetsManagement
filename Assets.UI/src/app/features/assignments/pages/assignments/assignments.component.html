@@ -94,6 +94,9 @@
           <thead class="sticky top-0 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
             <tr>
               <th class="px-5 py-3 text-left">Asset</th>
+              @if (isClientScope()) {
+                <th class="px-4 py-3 text-left">Client</th>
+              }
               <th class="px-4 py-3 text-left">Employee</th>
               <th class="px-4 py-3 text-left">Assigned</th>
               <th class="px-4 py-3 text-left">Returned</th>
@@ -117,6 +120,11 @@
                   </a>
                   <div class="text-xs text-slate-500">{{ item.categoryName }}</div>
                 </td>
+                @if (isClientScope()) {
+                  <td class="px-4 py-3.5 text-slate-700 whitespace-nowrap">
+                    {{ item.clientName || '—' }}
+                  </td>
+                }
                 <td class="px-4 py-3.5" (click)="$event.stopPropagation()">
                   <a
                     [routerLink]="['/employees', item.employeeId]"

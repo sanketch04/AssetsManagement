@@ -14,6 +14,8 @@ public sealed class AssignmentProfile : Profile
             .ForMember(dest => dest.AssetTag, opt => opt.MapFrom(src => src.Asset.AssetTag))
             .ForMember(dest => dest.AssetName, opt => opt.MapFrom(src => src.Asset.Name))
             .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Asset.Category.Name))
+            .ForMember(dest => dest.IsClientAsset, opt => opt.MapFrom(src => src.Asset.ClientId != null))
+            .ForMember(dest => dest.ClientName, opt => opt.MapFrom(src => src.Asset.Client != null ? src.Asset.Client.Name : null))
             .ForMember(dest => dest.EmployeeCode, opt => opt.MapFrom(src => src.Employee.EmployeeCode))
             .ForMember(dest => dest.EmployeeName, opt => opt.MapFrom(src => src.Employee.FullName))
             .ForMember(dest => dest.EmployeeDepartment, opt => opt.MapFrom(src => src.Employee.Department))

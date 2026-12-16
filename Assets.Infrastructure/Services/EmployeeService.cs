@@ -203,6 +203,8 @@ public sealed class EmployeeService : IEmployeeService
             Brand = assignment.Asset.Brand,
             Model = assignment.Asset.Model,
             CategoryName = assignment.Asset.Category.Name,
+            IsClientAsset = assignment.Asset.IsClientAsset,
+            ClientName = assignment.Asset.Client?.Name,
             SerialNumber = assignment.Asset.SerialNumber,
             Cost = assignment.Asset.Cost,
             AssignedOn = assignment.AssignedOn,

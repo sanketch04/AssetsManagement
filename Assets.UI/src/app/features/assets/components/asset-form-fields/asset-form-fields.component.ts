@@ -23,6 +23,7 @@ import {
   AssetDetailDto,
   CategoryFieldDefinitionDto,
 } from '../../../../core/models';
+import { selectIsClientScope } from '../../../../core/state/scope/scope.selectors';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ImageUploadComponent } from '../../../../shared/components/image-upload/image-upload.component';
 import { SkeletonComponent } from '../../../../shared/components/skeleton/skeleton.component';
@@ -32,6 +33,7 @@ import { buildSpecsJsonPayload, findSpecValue } from '../../pages/asset-form/ass
 import { AssetsActions } from '../../state/assets.actions';
 import {
   selectAssetCategories,
+  selectAssetClients,
   selectAssetFormLoading,
   selectAssetFormReady,
   selectAssetFormSaveError,
@@ -67,6 +69,7 @@ export class AssetFormFieldsComponent implements OnInit {
   private readonly store = inject(Store);
 
   readonly assetId = input<number | null>(null);
+  readonly defaultClientId = input<number | null>(null);
   readonly layout = input<'page' | 'modal'>('page');
   readonly redirectOnCreate = input(true);
   readonly autoFocusFirst = input(false);
@@ -77,6 +80,8 @@ export class AssetFormFieldsComponent implements OnInit {
   private readonly categorySelect = viewChild<ElementRef<HTMLSelectElement>>('categorySelect');
 
   protected readonly categories = this.store.selectSignal(selectAssetCategories);
+  private readonly clients = this.store.selectSignal(selectAssetClients);
+  private readonly isClientScope = this.store.selectSignal(selectIsClientScope);
   protected readonly loadedAsset = this.store.selectSignal(selectLoadedAsset);
   protected readonly loading = this.store.selectSignal(selectAssetFormLoading);
   private readonly formReady = this.store.selectSignal(selectAssetFormReady);
@@ -98,6 +103,35 @@ export class AssetFormFieldsComponent implements OnInit {
   private focusedOnOpen = false;
 
   protected readonly isEditMode = computed(() => this.assetId() !== null);
+  protected readonly effectiveClientScope = computed(() => {
+    const existing = this.loadedAsset();
+    if (existing) {
+      return existing.isClientAsset;
+    }
+    return this.defaultClientId() !== null || this.isClientScope();
+  });
+
+  protected readonly clientOptions = computed(() => {
+    const list = this.clients();
+    const existing = this.loadedAsset();
+    if (
+      existing?.clientId &&
+      existing.clientName &&
+      !list.some((c) => c.id === existing.clientId)
+    ) {
+      return [
+        ...list,
+        {
+          id: existing.clientId,
+          code: existing.clientCode ?? '',
+          name: existing.clientName,
+          contactPersonName: '',
+          contactEmail: '',
+        },
+      ];
+    }
+    return list;
+  });
 
   protected readonly selectedCategory = computed(() => {
     const catId = this.selectedCategoryId();
@@ -114,6 +148,7 @@ export class AssetFormFieldsComponent implements OnInit {
 
   protected readonly form = this.fb.nonNullable.group({
     categoryId: ['', [Validators.required]],
+    clientId: [''],
     serialNumber: ['', [Validators.maxLength(100)]],
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(150)]],
     brand: ['', [Validators.required, Validators.maxLength(100)]],
@@ -137,6 +172,14 @@ export class AssetFormFieldsComponent implements OnInit {
         const asset = untracked(() => this.loadedAsset());
         if (asset) {
           untracked(() => this.populateEditForm(asset));
+        } else {
+          untracked(() => {
+            this.updateClientAndCostRules();
+            const presetClient = this.defaultClientId();
+            if (presetClient) {
+              this.form.controls.clientId.setValue(String(presetClient));
+            }
+          });
         }
 
         if (untracked(() => this.autoFocusFirst()) && !this.focusedOnOpen) {
@@ -252,6 +295,8 @@ export class AssetFormFieldsComponent implements OnInit {
     const warrantyIso = raw.warrantyExpiryDate ? dateInputToIso(raw.warrantyExpiryDate) : null;
 
     const existing = this.loadedAsset();
+    const isClient = this.effectiveClientScope();
+    const clientIdVal = isClient ? Number(raw.clientId) : null;
 
     if (existing) {
       this.store.dispatch(
@@ -259,12 +304,13 @@ export class AssetFormFieldsComponent implements OnInit {
           id: existing.id,
           request: {
             categoryId: existing.categoryId,
+            clientId: existing.clientId,
             serialNumber: raw.serialNumber.trim() || null,
             name: raw.name.trim(),
             brand: raw.brand.trim(),
             model: raw.model.trim(),
             purchaseDate: purchaseDateIso,
-            cost: Number(raw.cost),
+            cost: isClient ? 0 : Number(raw.cost),
             warrantyExpiryDate: warrantyIso,
             location: raw.location.trim(),
             currentCondition: raw.currentCondition,
@@ -281,12 +327,13 @@ export class AssetFormFieldsComponent implements OnInit {
       AssetsActions.createAsset({
         request: {
           categoryId: Number(raw.categoryId),
+          clientId: clientIdVal,
           serialNumber: raw.serialNumber.trim() || null,
           name: raw.name.trim(),
           brand: raw.brand.trim(),
           model: raw.model.trim(),
           purchaseDate: purchaseDateIso,
-          cost: Number(raw.cost),
+          cost: isClient ? 0 : Number(raw.cost),
           warrantyExpiryDate: warrantyIso,
           location: raw.location.trim(),
           currentCondition: raw.currentCondition,
@@ -302,6 +349,7 @@ export class AssetFormFieldsComponent implements OnInit {
   protected getError(
     field:
       | 'categoryId'
+      | 'clientId'
       | 'serialNumber'
       | 'name'
       | 'brand'
@@ -352,6 +400,7 @@ export class AssetFormFieldsComponent implements OnInit {
 
     this.form.patchValue({
       categoryId: String(asset.categoryId),
+      clientId: asset.clientId ? String(asset.clientId) : '',
       serialNumber: asset.serialNumber ?? '',
       name: asset.name,
       brand: asset.brand,
@@ -365,9 +414,31 @@ export class AssetFormFieldsComponent implements OnInit {
     });
 
     this.form.controls.categoryId.disable();
+    this.form.controls.clientId.disable();
+    this.updateClientAndCostRules();
     this.updateSerialRequirement();
     this.rebuildSpecsGroup(this.selectedCategory()?.fields ?? [], asset.specs ?? {});
     this.form.markAsPristine();
+  }
+
+  private updateClientAndCostRules(): void {
+    const isClient = this.effectiveClientScope();
+    const clientCtrl = this.form.controls.clientId;
+    const costCtrl = this.form.controls.cost;
+
+    clientCtrl.setValidators(isClient ? [Validators.required] : []);
+    costCtrl.setValidators(
+      isClient
+        ? [Validators.min(0), Validators.max(10_000_000)]
+        : [Validators.required, Validators.min(0.01), Validators.max(10_000_000)],
+    );
+
+    if (isClient && !this.isEditMode()) {
+      costCtrl.setValue(0, { emitEvent: false });
+    }
+
+    clientCtrl.updateValueAndValidity({ emitEvent: false });
+    costCtrl.updateValueAndValidity({ emitEvent: false });
   }
 
   private updateSerialRequirement(): void {

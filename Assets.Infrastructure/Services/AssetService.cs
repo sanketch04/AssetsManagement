@@ -71,13 +71,16 @@ public sealed class AssetService : IAssetService
     public async Task<AssetDetailDto> CreateAsync(CreateAssetDto request, CancellationToken cancellationToken = default)
     {
         var category = await GetActiveCategoryAsync(request.CategoryId, cancellationToken);
+        var client = request.ClientId.HasValue
+            ? await GetActiveClientAsync(request.ClientId.Value, cancellationToken)
+            : null;
         var serialNumber = NormalizeSerialNumber(request.SerialNumber);
 
         await ValidateSerialNumberAsync(serialNumber, category.RequiresSerialNumber, null, cancellationToken);
         var normalizedSpecs = AssetSpecValidator.ValidateAndNormalize(request.SpecsJson, category.FieldTemplateJson);
         var (actorId, actorName) = await GetActorInfoAsync(cancellationToken);
 
-        var createdId = await InsertAssetWithRetryAsync(request, category, serialNumber, normalizedSpecs, actorId, actorName, cancellationToken);
+        var createdId = await InsertAssetWithRetryAsync(request, category, client, serialNumber, normalizedSpecs, actorId, actorName, cancellationToken);
         return await GetByIdAsync(createdId, cancellationToken);
     }
 
@@ -87,6 +90,16 @@ public sealed class AssetService : IAssetService
             ?? throw new NotFoundException(AppMessages.AssetNotFound);
 
         EnsureNotRetired(asset);
+
+        if (request.ClientId != asset.ClientId)
+        {
+            throw new BusinessRuleException(AppMessages.AssetOwnerLocked);
+        }
+
+        if (!asset.IsClientAsset && request.Cost <= 0m)
+        {
+            throw new BusinessRuleException(AppMessages.AssetCostMustBePositive);
+        }
 
         var targetCategory = await ResolveTargetCategoryAsync(asset, request.CategoryId, cancellationToken);
         var serialNumber = NormalizeSerialNumber(request.SerialNumber);
@@ -280,6 +293,7 @@ public sealed class AssetService : IAssetService
     private async Task<int> InsertAssetWithRetryAsync(
         CreateAssetDto request,
         Category category,
+        Client? client,
         string? serialNumber,
         string normalizedSpecs,
         int actorId,
@@ -289,10 +303,11 @@ public sealed class AssetService : IAssetService
         for (var attempt = 1; attempt <= MaxTagRetries; attempt++)
         {
             var asset = _mapper.Map<Asset>(request);
+            asset.ClientId = client?.Id;
             asset.SerialNumber = serialNumber;
             asset.SpecsJson = normalizedSpecs;
             asset.Status = AssetStatus.Available;
-            asset.AssetTag = await _unitOfWork.Assets.GenerateNextAssetTagAsync(category.Code, cancellationToken);
+            asset.AssetTag = await _unitOfWork.Assets.GenerateNextAssetTagAsync(category.Code, client is not null, cancellationToken);
 
             try
             {
@@ -301,11 +316,15 @@ public sealed class AssetService : IAssetService
                     await _unitOfWork.Assets.AddAsync(asset, ct);
                     await _unitOfWork.SaveChangesAsync(ct);
 
+                    var description = client is not null
+                        ? string.Format(AppMessages.HistoryClientAssetCreated, asset.Name, asset.AssetTag, client.Name, actorName)
+                        : string.Format(AppMessages.HistoryAssetCreated, asset.Name, asset.AssetTag, actorName);
+
                     var history = new AssetHistory
                     {
                         AssetId = asset.Id,
                         EventType = AssetHistoryEventType.Created,
-                        Description = string.Format(AppMessages.HistoryAssetCreated, asset.Name, asset.AssetTag, actorName),
+                        Description = description,
                         PerformedByUserId = actorId,
                         EventOn = _clock.UtcNow
                     };
@@ -374,8 +393,11 @@ public sealed class AssetService : IAssetService
     {
         try
         {
-            await AddHistoryAndSaveAsync(asset.Id, AssetHistoryEventType.Updated,
-                string.Format(AppMessages.HistoryAssetUpdated, asset.Name, asset.AssetTag, actorName), actorId, cancellationToken);
+            var description = asset.Client is not null
+                ? string.Format(AppMessages.HistoryClientAssetUpdated, asset.Name, asset.AssetTag, asset.Client.Name, actorName)
+                : string.Format(AppMessages.HistoryAssetUpdated, asset.Name, asset.AssetTag, actorName);
+
+            await AddHistoryAndSaveAsync(asset.Id, AssetHistoryEventType.Updated, description, actorId, cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -450,6 +472,19 @@ public sealed class AssetService : IAssetService
         }
 
         return category;
+    }
+
+    private async Task<Client> GetActiveClientAsync(int clientId, CancellationToken cancellationToken)
+    {
+        var client = await _unitOfWork.Clients.GetByIdAsync(clientId, cancellationToken)
+            ?? throw new NotFoundException(AppMessages.ClientNotFound);
+
+        if (!client.IsActive)
+        {
+            throw new BusinessRuleException(AppMessages.ClientInactive);
+        }
+
+        return client;
     }
 
     private static string? NormalizeSerialNumber(string? serialNumber)

@@ -3,6 +3,7 @@ export * from './operation-status.model';
 export * from './api-response.model';
 export * from './auth.model';
 export * from './category.model';
+export * from './client.model';
 export * from './employee.model';
 export * from './asset.model';
 export * from './assignment.model';

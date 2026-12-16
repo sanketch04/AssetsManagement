@@ -9,9 +9,11 @@ import {
   AssetListDto,
   CategoryDto,
   CategoryFieldDefinitionDto,
+  ClientLookupDto,
   OperationStatus,
   PagedResult,
 } from '../../../core/models';
+import { ScopeActions } from '../../../core/state/scope/scope.actions';
 import { ParsedApiError } from '../../../shared/utils/error.util';
 import { AssetsActions } from './assets.actions';
 
@@ -20,6 +22,7 @@ export interface AssetsState {
   query: AssetFilterRequest | null;
   listLoading: boolean;
   categories: CategoryDto[];
+  clients: ClientLookupDto[];
   formLoading: boolean;
   formReady: boolean;
   loadedAsset: AssetDetailDto | null;
@@ -45,6 +48,7 @@ const initialState: AssetsState = {
   query: null,
   listLoading: true,
   categories: [],
+  clients: [],
   formLoading: true,
   formReady: false,
   loadedAsset: null,
@@ -69,6 +73,11 @@ export const assetsFeature = createFeature({
   name: 'assets',
   reducer: createReducer(
     initialState,
+    on(ScopeActions.setScope, (state) => ({
+      ...state,
+      paged: null,
+      listLoading: true,
+    })),
     on(AssetsActions.loadAssets, (state, { query }) => ({
       ...state,
       query,
@@ -87,6 +96,10 @@ export const assetsFeature = createFeature({
       ...state,
       categories,
     })),
+    on(AssetsActions.loadListClientsSuccess, (state, { clients }) => ({
+      ...state,
+      clients,
+    })),
     on(AssetsActions.clearFormState, (state) => ({
       ...state,
       formLoading: true,
@@ -102,9 +115,10 @@ export const assetsFeature = createFeature({
       formLoading: true,
       formReady: false,
     })),
-    on(AssetsActions.loadFormDataSuccess, (state, { categories, asset }) => ({
+    on(AssetsActions.loadFormDataSuccess, (state, { categories, clients, asset }) => ({
       ...state,
       categories,
+      clients,
       loadedAsset: asset,
       formLoading: false,
       formReady: true,

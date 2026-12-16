@@ -24,6 +24,9 @@
             </button>
           </th>
           <th class="px-4 py-3 text-left">Category</th>
+          @if (showClient()) {
+            <th class="px-4 py-3 text-left">Client</th>
+          }
           <th class="px-4 py-3 text-left">Serial #</th>
           <th class="px-4 py-3 text-left">
             <button
@@ -36,16 +39,18 @@
             </button>
           </th>
           <th class="px-4 py-3 text-left">Condition</th>
-          <th class="px-4 py-3 text-right">
-            <button
-              type="button"
-              (click)="sortToggle.emit('cost')"
-              class="inline-flex items-center gap-1 hover:text-slate-800"
-            >
-              Cost
-              <lucide-icon [img]="ArrowUpDown" class="h-3 w-3" />
-            </button>
-          </th>
+          @if (showCost()) {
+            <th class="px-4 py-3 text-right">
+              <button
+                type="button"
+                (click)="sortToggle.emit('cost')"
+                class="inline-flex items-center gap-1 hover:text-slate-800"
+              >
+                Cost
+                <lucide-icon [img]="ArrowUpDown" class="h-3 w-3" />
+              </button>
+            </th>
+          }
           <th class="px-4 py-3 text-left">Current holder</th>
           <th class="px-4 py-3 text-right">Actions</th>
         </tr>
@@ -80,6 +85,20 @@
               <div class="text-xs text-slate-500">{{ asset.brand }} · {{ asset.model }}</div>
             </td>
             <td class="px-4 py-3 text-slate-700 whitespace-nowrap">{{ asset.categoryName }}</td>
+            @if (showClient()) {
+              <td class="px-4 py-3 whitespace-nowrap" (click)="$event.stopPropagation()">
+                @if (asset.clientId && asset.clientName) {
+                  <a
+                    [routerLink]="['/clients', asset.clientId]"
+                    class="font-medium text-teal-700 hover:text-teal-900 hover:underline"
+                  >
+                    {{ asset.clientName }}
+                  </a>
+                } @else {
+                  <span class="text-xs text-slate-400">—</span>
+                }
+              </td>
+            }
             <td class="px-4 py-3 font-mono text-xs text-slate-600 whitespace-nowrap">
               {{ asset.serialNumber || '—' }}
             </td>
@@ -89,9 +108,11 @@
             <td class="px-4 py-3">
               <app-condition-badge [condition]="asset.currentCondition" />
             </td>
-            <td class="px-4 py-3 text-right font-medium text-slate-900 tabular-nums whitespace-nowrap">
-              {{ asset.cost | money }}
-            </td>
+            @if (showCost()) {
+              <td class="px-4 py-3 text-right font-medium text-slate-900 tabular-nums whitespace-nowrap">
+                {{ asset.cost | money }}
+              </td>
+            }
             <td class="px-4 py-3 whitespace-nowrap">
               @if (asset.currentHolderName) {
                 <div class="text-sm font-medium text-slate-900">{{ asset.currentHolderName }}</div>

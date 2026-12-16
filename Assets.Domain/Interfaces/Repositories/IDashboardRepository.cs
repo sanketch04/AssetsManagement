@@ -1,4 +1,5 @@
 using Assets.Domain.Dtos.Dashboard;
+using Assets.Domain.Enums;
 
 namespace Assets.Domain.Interfaces.Repositories;
 
@@ -14,6 +15,7 @@ public interface IDashboardRepository
     /// </summary>
     Task<DashboardSummaryDto> GetSummaryAsync(
         DateTime utcNow,
+        AssetScope scope = AssetScope.Company,
         int? categoryId = null,
         CancellationToken cancellationToken = default);
 

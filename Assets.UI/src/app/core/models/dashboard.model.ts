@@ -86,4 +86,17 @@ export interface DashboardSummaryDto {
   recentlyAssigned: RecentAssignmentSummaryDto[];
   recentlyCollectedWithDamage: RecentDamagedReturnDto[];
   recentActivity: AssetHistoryDto[];
+  totalClients: number;
+  assetsByClient: ClientAssetSummaryDto[];
+}
+
+export interface ClientAssetSummaryDto {
+  clientId: number;
+  clientName: string;
+  clientCode: string;
+  total: number;
+  inUse: number;
+  available: number;
+  underRepair: number;
+  retired: number;
 }

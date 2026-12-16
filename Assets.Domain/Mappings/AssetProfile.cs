@@ -13,6 +13,9 @@ public sealed class AssetProfile : Profile
         CreateMap<Asset, AssetDetailDto>()
             .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category.Name))
             .ForMember(dest => dest.CategoryCode, opt => opt.MapFrom(src => src.Category.Code))
+            .ForMember(dest => dest.ClientName, opt => opt.MapFrom(src => src.Client != null ? src.Client.Name : null))
+            .ForMember(dest => dest.ClientCode, opt => opt.MapFrom(src => src.Client != null ? src.Client.Code : null))
+            .ForMember(dest => dest.IsClientAsset, opt => opt.MapFrom(src => src.ClientId != null))
             .ForMember(dest => dest.RequiresSerialNumber, opt => opt.MapFrom(src => src.Category.RequiresSerialNumber))
             .ForMember(dest => dest.Specs, opt => opt.Ignore())
             .ForMember(

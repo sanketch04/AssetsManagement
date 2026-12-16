@@ -1,4 +1,5 @@
 using Assets.Common.Responses;
+using Assets.Domain.Enums;
 
 namespace Assets.Domain.Dtos.Assignments;
 
@@ -14,6 +15,10 @@ public sealed class AssignmentFilterRequest : PagedRequest
     public int? EmployeeId { get; set; }
 
     public int? AssetId { get; set; }
+
+    public AssetScope Scope { get; set; } = AssetScope.Company;
+
+    public int? ClientId { get; set; }
 
     public DateTime? FromDate { get; set; }
 

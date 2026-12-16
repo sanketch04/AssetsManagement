@@ -20,6 +20,12 @@ public class Asset : BaseEntity
 
     public Category Category { get; set; } = null!;
 
+    public int? ClientId { get; set; }
+
+    public Client? Client { get; set; }
+
+    public bool IsClientAsset => ClientId.HasValue;
+
     public DateTime PurchaseDate { get; set; }
 
     public decimal Cost { get; set; }
