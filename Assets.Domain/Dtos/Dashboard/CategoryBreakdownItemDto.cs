@@ -22,5 +22,15 @@ public sealed class CategoryBreakdownItemDto
 
     public decimal TotalCost { get; set; }
 
+    public decimal AssignedCost { get; set; }
+
+    public decimal AvailableCost { get; set; }
+
+    public decimal UnderRepairCost { get; set; }
+
+    public decimal RetiredCost { get; set; }
+
+    public decimal DamagedCost { get; set; }
+
     #endregion
 }

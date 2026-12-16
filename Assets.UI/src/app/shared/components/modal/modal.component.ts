@@ -34,11 +34,16 @@ export class ModalComponent implements OnDestroy {
   private readonly hostEl = inject(ElementRef<HTMLElement>);
 
   readonly isOpen = input(false);
-  readonly title = input.required<string>();
+  readonly title = input('');
   readonly subtitle = input<string | null>(null);
   readonly size = input<ModalSize>('md');
   readonly dirty = input(false);
   readonly emitCloseWhenDirty = input(false);
+  readonly customHeader = input(false);
+  readonly titleElementId = input<string | null>(null);
+  readonly backdropPaddingClass = input('p-4');
+  readonly panelMaxHeightClass = input('max-h-[90vh]');
+  readonly bodyPaddingClass = input('px-6 py-5');
 
   readonly close = output<void>();
 
@@ -131,7 +136,7 @@ export class ModalComponent implements OnDestroy {
   }
 
   protected sizeClass(): string {
-    return SIZE_CLASSES[this.size()];
+    return `${SIZE_CLASSES[this.size()]} ${this.panelMaxHeightClass()}${this.customHeader() ? ' overflow-hidden' : ''}`;
   }
 
   protected onBackdropClick(event: MouseEvent): void {

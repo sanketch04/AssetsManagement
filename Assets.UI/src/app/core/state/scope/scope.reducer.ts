@@ -2,6 +2,7 @@
 
 import { createFeature, createReducer, on } from '@ngrx/store';
 import { ASSET_SCOPE, AssetScope } from '../../models';
+import { AuthActions } from '../auth/auth.actions';
 import { ScopeActions } from './scope.actions';
 
 export interface ScopeState {
@@ -21,5 +22,6 @@ export const scopeFeature = createFeature({
       scope,
     })),
     on(ScopeActions.resetScope, () => initialState),
+    on(AuthActions.logout, () => initialState),
   ),
 });

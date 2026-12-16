@@ -15,6 +15,7 @@ import { ASSET_SCOPE, AssetScope } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
 import { ScopeActions } from '../../core/state/scope/scope.actions';
 import { selectAssetScope, selectIsClientScope } from '../../core/state/scope/scope.selectors';
+import { DashboardActions } from '../../features/dashboard/state/dashboard.actions';
 import { CLIENT_NAV_ITEMS, NAV_ITEMS, SCOPE_OPTIONS } from './shell.config';
 
 @Component({
@@ -71,6 +72,9 @@ export class ShellComponent {
     const willOpen = !this.scopeMenuOpen();
     this.scopeMenuOpen.set(willOpen);
     if (willOpen) {
+      const otherScope =
+        this.currentScope() === ASSET_SCOPE.Company ? ASSET_SCOPE.Client : ASSET_SCOPE.Company;
+      this.store.dispatch(DashboardActions.prefetchSummary({ scope: otherScope }));
       const idx = SCOPE_OPTIONS.findIndex((o) => o.scope === this.currentScope());
       this.activeOptionIndex.set(idx >= 0 ? idx : 0);
       queueMicrotask(() => this.focusOption(this.activeOptionIndex()));

@@ -7,6 +7,9 @@ import { ClientAssetSummaryDto } from '../../../../core/models';
   standalone: true,
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'block',
+  },
   templateUrl: './dashboard-client-table.component.html',
 })
 export class DashboardClientTableComponent {

@@ -9,12 +9,18 @@ import {
   OperationStatus,
   PagedResult,
 } from '../../../core/models';
+import { AuthActions } from '../../../core/state/auth/auth.actions';
 import { ParsedApiError } from '../../../shared/utils/error.util';
+import { buildQueryCacheKey, CachedEntry } from '../../../shared/utils/query-cache.util';
+import { AssetsActions } from '../../assets/state/assets.actions';
+import { AssignmentsActions } from '../../assignments/state/assignments.actions';
 import { ClientsActions } from './clients.actions';
 
 export interface ClientsState {
   paged: PagedResult<ClientListDto> | null;
   query: ClientFilterRequest | null;
+  activeQueryKey: string | null;
+  listCache: Record<string, CachedEntry<PagedResult<ClientListDto>>>;
   loading: boolean;
   detail: ClientDetailDto | null;
   detailAssets: PagedResult<AssetListDto> | null;
@@ -30,6 +36,8 @@ export interface ClientsState {
 const initialState: ClientsState = {
   paged: null,
   query: null,
+  activeQueryKey: null,
+  listCache: {},
   loading: true,
   detail: null,
   detailAssets: null,
@@ -46,20 +54,29 @@ export const clientsFeature = createFeature({
   name: 'clients',
   reducer: createReducer(
     initialState,
-    on(ClientsActions.loadClients, (state, { query }) => ({
+    on(AuthActions.logout, () => initialState),
+    on(ClientsActions.loadClients, (state, { query }) => {
+      const key = buildQueryCacheKey(query);
+      const cached = state.listCache[key];
+      return {
+        ...state,
+        query,
+        activeQueryKey: key,
+        paged: cached ? cached.data : null,
+        loading: !cached,
+      };
+    }),
+    on(ClientsActions.loadClientsSuccess, (state, { key, paged, loadedAt }) => ({
       ...state,
-      query,
-      loading: true,
+      listCache: {
+        ...state.listCache,
+        [key]: { data: paged, loadedAt },
+      },
+      ...(state.activeQueryKey === key ? { paged, loading: false } : {}),
     })),
-    on(ClientsActions.loadClientsSuccess, (state, { paged }) => ({
-      ...state,
-      paged,
-      loading: false,
-    })),
-    on(ClientsActions.loadClientsFailure, (state) => ({
-      ...state,
-      loading: false,
-    })),
+    on(ClientsActions.loadClientsFailure, (state, { key }) =>
+      state.activeQueryKey === key ? { ...state, loading: false } : state,
+    ),
     on(ClientsActions.clearDetail, (state) => ({
       ...state,
       detail: null,
@@ -110,6 +127,7 @@ export const clientsFeature = createFeature({
       ClientsActions.updateClientSuccess,
       (state, { client }) => ({
         ...state,
+        listCache: {},
         detail: state.detail?.id === client.id ? client : state.detail,
         saveStatus: 'succeeded',
         saveError: null,
@@ -131,6 +149,7 @@ export const clientsFeature = createFeature({
     })),
     on(ClientsActions.deactivateClientSuccess, (state) => ({
       ...state,
+      listCache: {},
       deactivateStatus: 'succeeded',
     })),
     on(ClientsActions.deactivateClientFailure, (state) => ({
@@ -147,5 +166,16 @@ export const clientsFeature = createFeature({
       ...state,
       deactivateStatus: 'idle',
     })),
+    on(
+      AssetsActions.createAssetSuccess,
+      AssetsActions.updateAssetSuccess,
+      AssetsActions.deleteAssetSuccess,
+      AssignmentsActions.assignAssetSuccess,
+      AssignmentsActions.returnAssetSuccess,
+      (state) => ({
+        ...state,
+        listCache: {},
+      }),
+    ),
   ),
 });

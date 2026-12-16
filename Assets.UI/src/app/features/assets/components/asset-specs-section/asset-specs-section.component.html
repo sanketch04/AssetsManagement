@@ -34,7 +34,7 @@
               <select
                 [id]="'spec-' + field.key"
                 [formControlName]="field.key"
-                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                class="form-control form-select mt-1.5 w-full"
               >
                 <option value="">Select...</option>
                 @for (opt of field.options ?? []; track opt) {
@@ -68,7 +68,7 @@
                 [id]="'spec-' + field.key"
                 type="date"
                 [formControlName]="field.key"
-                class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                class="form-control form-date mt-1.5 w-full"
               />
             }
             @default {

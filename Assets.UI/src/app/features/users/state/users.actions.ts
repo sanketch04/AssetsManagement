@@ -15,8 +15,12 @@ export const UsersActions = createActionGroup({
   source: 'Users',
   events: {
     'Load Users': props<{ query: PagedRequest }>(),
-    'Load Users Success': props<{ paged: PagedResult<UserDto> }>(),
-    'Load Users Failure': emptyProps(),
+    'Load Users Success': props<{
+      key: string;
+      paged: PagedResult<UserDto>;
+      loadedAt: number;
+    }>(),
+    'Load Users Failure': props<{ key: string }>(),
     'Create User': props<{ request: CreateUserDto }>(),
     'Create User Success': props<{ user: UserDto }>(),
     'Create User Failure': props<{ error: ParsedApiError }>(),

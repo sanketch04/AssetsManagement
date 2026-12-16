@@ -9,14 +9,20 @@ import {
   OperationStatus,
   PagedResult,
 } from '../../../core/models';
+import { AuthActions } from '../../../core/state/auth/auth.actions';
 import { ParsedApiError } from '../../../shared/utils/error.util';
+import { buildQueryCacheKey, CachedEntry } from '../../../shared/utils/query-cache.util';
+import { AssignmentsActions } from '../../assignments/state/assignments.actions';
 import { EmployeesActions } from './employees.actions';
 
 export interface EmployeesState {
   paged: PagedResult<EmployeeDto> | null;
   query: EmployeeFilterRequest | null;
+  activeQueryKey: string | null;
+  listCache: Record<string, CachedEntry<PagedResult<EmployeeDto>>>;
   loading: boolean;
   dropdown: EmployeeLookupDto[];
+  dropdownLoaded: boolean;
   searchResults: EmployeeLookupDto[];
   overview: EmployeeAssetOverviewDto | null;
   overviewLoading: boolean;
@@ -30,8 +36,11 @@ export interface EmployeesState {
 const initialState: EmployeesState = {
   paged: null,
   query: null,
+  activeQueryKey: null,
+  listCache: {},
   loading: true,
   dropdown: [],
+  dropdownLoaded: false,
   searchResults: [],
   overview: null,
   overviewLoading: true,
@@ -46,23 +55,33 @@ export const employeesFeature = createFeature({
   name: 'employees',
   reducer: createReducer(
     initialState,
-    on(EmployeesActions.loadEmployees, (state, { query }) => ({
+    on(AuthActions.logout, () => initialState),
+    on(EmployeesActions.loadEmployees, (state, { query }) => {
+      const key = buildQueryCacheKey(query);
+      const cached = state.listCache[key];
+      return {
+        ...state,
+        query,
+        activeQueryKey: key,
+        paged: cached ? cached.data : null,
+        loading: !cached,
+      };
+    }),
+    on(EmployeesActions.loadEmployeesSuccess, (state, { key, paged, loadedAt }) => ({
       ...state,
-      query,
-      loading: true,
+      listCache: {
+        ...state.listCache,
+        [key]: { data: paged, loadedAt },
+      },
+      ...(state.activeQueryKey === key ? { paged, loading: false } : {}),
     })),
-    on(EmployeesActions.loadEmployeesSuccess, (state, { paged }) => ({
-      ...state,
-      paged,
-      loading: false,
-    })),
-    on(EmployeesActions.loadEmployeesFailure, (state) => ({
-      ...state,
-      loading: false,
-    })),
+    on(EmployeesActions.loadEmployeesFailure, (state, { key }) =>
+      state.activeQueryKey === key ? { ...state, loading: false } : state,
+    ),
     on(EmployeesActions.loadDropdownSuccess, (state, { employees }) => ({
       ...state,
       dropdown: employees,
+      dropdownLoaded: true,
     })),
     on(EmployeesActions.searchEmployeesSuccess, (state, { employees }) => ({
       ...state,
@@ -98,6 +117,8 @@ export const employeesFeature = createFeature({
     })),
     on(EmployeesActions.createEmployeeSuccess, EmployeesActions.updateEmployeeSuccess, (state, { employee }) => ({
       ...state,
+      listCache: {},
+      dropdownLoaded: false,
       saveStatus: 'succeeded',
       saveError: null,
       lastSavedEmployee: employee,
@@ -113,6 +134,8 @@ export const employeesFeature = createFeature({
     })),
     on(EmployeesActions.deactivateEmployeeSuccess, (state) => ({
       ...state,
+      listCache: {},
+      dropdownLoaded: false,
       deactivateStatus: 'succeeded',
     })),
     on(EmployeesActions.deactivateEmployeeFailure, (state) => ({
@@ -128,6 +151,10 @@ export const employeesFeature = createFeature({
     on(EmployeesActions.resetDeactivateStatus, (state) => ({
       ...state,
       deactivateStatus: 'idle',
+    })),
+    on(AssignmentsActions.assignAssetSuccess, AssignmentsActions.returnAssetSuccess, (state) => ({
+      ...state,
+      listCache: {},
     })),
   ),
 });

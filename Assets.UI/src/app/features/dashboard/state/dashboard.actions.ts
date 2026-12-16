@@ -12,6 +12,7 @@ import {
   DashboardDetailsKind,
   DashboardEmployeeHoldingItem,
 } from '../dialogs/dashboard-details-dialog/dashboard-details.model';
+import { DashboardMetricKind } from '../dialogs/dashboard-metric-dialog/dashboard-metric.model';
 
 export const DashboardActions = createActionGroup({
   source: 'Dashboard',
@@ -22,9 +23,23 @@ export const DashboardActions = createActionGroup({
       selectedCategoryId: number | null;
     }>(),
     'Select Category': props<{ categoryId: number | null; scope: AssetScope }>(),
-    'Load Summary': props<{ categoryId: number | null; scope: AssetScope }>(),
-    'Load Summary Success': props<{ summary: DashboardSummaryDto }>(),
-    'Load Summary Failure': props<{ error: string }>(),
+    'Load Summary': props<{
+      categoryId: number | null;
+      scope: AssetScope;
+      forceRefresh?: boolean;
+    }>(),
+    'Load Summary Success': props<{
+      key: string;
+      summary: DashboardSummaryDto;
+      loadedAt: number;
+    }>(),
+    'Load Summary Failure': props<{ key: string; error: string }>(),
+    'Prefetch Summary': props<{ scope: AssetScope }>(),
+    'Prefetch Summary Success': props<{
+      key: string;
+      summary: DashboardSummaryDto;
+      loadedAt: number;
+    }>(),
     'Load Details': props<{
       kind: DashboardDetailsKind;
       scope: AssetScope;
@@ -36,5 +51,13 @@ export const DashboardActions = createActionGroup({
     'Load Details Employees Success': props<{ employees: DashboardEmployeeHoldingItem[] }>(),
     'Load Details Failure': props<{ error: string }>(),
     'Clear Details': emptyProps(),
+    'Load Metric Assets': props<{
+      kind: DashboardMetricKind;
+      scope: AssetScope;
+      categoryId: number;
+    }>(),
+    'Load Metric Assets Success': props<{ assets: PagedResult<AssetListDto> }>(),
+    'Load Metric Assets Failure': props<{ error: string }>(),
+    'Clear Metric Assets': emptyProps(),
   },
 });

@@ -12,6 +12,7 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { LucideAngularModule, Plus, Search } from 'lucide-angular';
+import { combineLatest } from 'rxjs';
 import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import {
   ASSET_CONDITIONS,
@@ -31,6 +32,7 @@ import { AssetFormModalComponent } from '../../dialogs/asset-form-modal/asset-fo
 import { AssetsActions } from '../../state/assets.actions';
 import {
   selectAssetCategories,
+  selectAssetCategoriesLoaded,
   selectAssetClients,
   selectAssetsListLoading,
   selectAssetsPaged,
@@ -161,9 +163,12 @@ export class AssetsListComponent implements OnInit, OnDestroy {
       }),
     );
 
-    // Apply defaults once categories are available, and set default status Available
-    const catSub = this.store.select(selectAssetCategories).subscribe((cats) => {
-      if (this.defaultsApplied) {
+    // Apply defaults once categories are loaded without firing an extra duplicate GET /api/assets call.
+    const catSub = combineLatest([
+      this.store.select(selectAssetCategories),
+      this.store.select(selectAssetCategoriesLoaded),
+    ]).subscribe(([cats, loaded]) => {
+      if (this.defaultsApplied || !loaded) {
         return;
       }
 
@@ -178,21 +183,18 @@ export class AssetsListComponent implements OnInit, OnDestroy {
       }
 
       // Default category -> Laptop (needs categories loaded to get its id)
-      if (cats.length) {
-        if (!this.explicitCategoryInUrl && this.categoryFilter() === null) {
-          const laptop = cats.find((c) => c.name.trim().toLowerCase() === 'laptop');
-          if (laptop) {
-            this.categoryFilter.set(laptop.id);
-          }
+      if (!this.explicitCategoryInUrl && this.categoryFilter() === null && cats.length) {
+        const laptop = cats.find((c) => c.name.trim().toLowerCase() === 'laptop');
+        if (laptop) {
+          this.categoryFilter.set(laptop.id);
         }
-        this.defaultsApplied = true;
-        this.page.set(1);
-        this.syncUrlAndLoad();
       }
+
+      this.defaultsApplied = true;
+      this.page.set(1);
+      this.syncUrlAndLoad();
     });
     this.subs.add(catSub);
-
-    this.loadAssets();
   }
 
   ngOnDestroy(): void {

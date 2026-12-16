@@ -2,12 +2,16 @@
 
 import { createFeature, createReducer, on } from '@ngrx/store';
 import { OperationStatus, PagedRequest, PagedResult, UserDto } from '../../../core/models';
+import { AuthActions } from '../../../core/state/auth/auth.actions';
 import { ParsedApiError } from '../../../shared/utils/error.util';
+import { buildQueryCacheKey, CachedEntry } from '../../../shared/utils/query-cache.util';
 import { UsersActions } from './users.actions';
 
 export interface UsersState {
   paged: PagedResult<UserDto> | null;
   query: PagedRequest | null;
+  activeQueryKey: string | null;
+  listCache: Record<string, CachedEntry<PagedResult<UserDto>>>;
   loading: boolean;
   saveStatus: OperationStatus;
   saveError: ParsedApiError | null;
@@ -20,6 +24,8 @@ export interface UsersState {
 const initialState: UsersState = {
   paged: null,
   query: null,
+  activeQueryKey: null,
+  listCache: {},
   loading: true,
   saveStatus: 'idle',
   saveError: null,
@@ -33,20 +39,29 @@ export const usersFeature = createFeature({
   name: 'users',
   reducer: createReducer(
     initialState,
-    on(UsersActions.loadUsers, (state, { query }) => ({
+    on(AuthActions.logout, () => initialState),
+    on(UsersActions.loadUsers, (state, { query }) => {
+      const key = buildQueryCacheKey(query);
+      const cached = state.listCache[key];
+      return {
+        ...state,
+        query,
+        activeQueryKey: key,
+        paged: cached ? cached.data : null,
+        loading: !cached,
+      };
+    }),
+    on(UsersActions.loadUsersSuccess, (state, { key, paged, loadedAt }) => ({
       ...state,
-      query,
-      loading: true,
+      listCache: {
+        ...state.listCache,
+        [key]: { data: paged, loadedAt },
+      },
+      ...(state.activeQueryKey === key ? { paged, loading: false } : {}),
     })),
-    on(UsersActions.loadUsersSuccess, (state, { paged }) => ({
-      ...state,
-      paged,
-      loading: false,
-    })),
-    on(UsersActions.loadUsersFailure, (state) => ({
-      ...state,
-      loading: false,
-    })),
+    on(UsersActions.loadUsersFailure, (state, { key }) =>
+      state.activeQueryKey === key ? { ...state, loading: false } : state,
+    ),
     on(UsersActions.createUser, UsersActions.updateUser, (state) => ({
       ...state,
       saveStatus: 'pending',
@@ -55,6 +70,7 @@ export const usersFeature = createFeature({
     })),
     on(UsersActions.createUserSuccess, UsersActions.updateUserSuccess, (state, { user }) => ({
       ...state,
+      listCache: {},
       saveStatus: 'succeeded',
       saveError: null,
       lastSavedUser: user,
@@ -85,6 +101,7 @@ export const usersFeature = createFeature({
     })),
     on(UsersActions.deactivateUserSuccess, (state) => ({
       ...state,
+      listCache: {},
       deactivateStatus: 'succeeded',
     })),
     on(UsersActions.deactivateUserFailure, (state) => ({

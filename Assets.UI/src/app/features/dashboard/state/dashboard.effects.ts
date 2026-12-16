@@ -1,18 +1,35 @@
-// Side effects for fetching active dashboard categories, filtered summary metrics, and KPI popup details.
+// Side effects for fetching active dashboard categories, summary SWR cache/prefetch, and KPI popup details.
 
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
-import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { Store } from '@ngrx/store';
+import { Observable, catchError, EMPTY, forkJoin, map, of, switchMap, withLatestFrom } from 'rxjs';
 import { AssetsApi } from '../../../core/api/assets.api';
 import { CategoriesApi } from '../../../core/api/categories.api';
 import { DashboardApi } from '../../../core/api/dashboard.api';
 import { EmployeesApi } from '../../../core/api/employees.api';
-import { AssetFilterRequest, AssetListDto, EmployeeLookupDto } from '../../../core/models';
+import { AssetFilterRequest, AssetListDto, CategoryDto, EmployeeLookupDto } from '../../../core/models';
 import { ToastService } from '../../../core/services/toast.service';
+import { ReferenceActions } from '../../../core/state/reference/reference.actions';
+import {
+  selectCategoriesLoaded,
+  selectReferenceCategories,
+} from '../../../core/state/reference/reference.selectors';
 import { extractApiError } from '../../../shared/utils/error.util';
+import { isCacheStale } from '../../../shared/utils/query-cache.util';
 import { DashboardEmployeeHoldingItem } from '../dialogs/dashboard-details-dialog/dashboard-details.model';
+import {
+  DASHBOARD_METRIC_META,
+  METRIC_LIST_PAGE_SIZE,
+} from '../dialogs/dashboard-metric-dialog/dashboard-metric.config';
 import { DashboardActions } from './dashboard.actions';
+import { buildDashboardSummaryKey } from './dashboard.reducer';
+import {
+  selectDashboardHasInitializedCategory,
+  selectDashboardSummaryCache,
+  selectSelectedCategoryId,
+} from './dashboard.selectors';
 
 const MAX_API_PAGE_SIZE = 100;
 
@@ -21,6 +38,7 @@ export class DashboardEffects {
   // #region Fields
 
   private readonly actions$ = inject(Actions);
+  private readonly store = inject(Store);
   private readonly dashboardApi = inject(DashboardApi);
   private readonly categoriesApi = inject(CategoriesApi);
   private readonly assetsApi = inject(AssetsApi);
@@ -34,18 +52,41 @@ export class DashboardEffects {
   initializeDashboard$ = createEffect(() =>
     this.actions$.pipe(
       ofType(DashboardActions.initializeDashboard),
-      switchMap(({ scope }) =>
-        this.categoriesApi
+      withLatestFrom(
+        this.store.select(selectReferenceCategories),
+        this.store.select(selectCategoriesLoaded),
+        this.store.select(selectDashboardHasInitializedCategory),
+        this.store.select(selectSelectedCategoryId),
+      ),
+      switchMap(([{ scope }, cachedCategories, categoriesLoaded, hasInitialized, existingCatId]) => {
+        if (categoriesLoaded) {
+          const selectedCategoryId = hasInitialized
+            ? existingCatId
+            : this.pickDefaultCategoryId(cachedCategories);
+
+          if (!hasInitialized) {
+            return of(
+              DashboardActions.initializeDashboardCategoriesLoaded({
+                categories: cachedCategories,
+                selectedCategoryId,
+              }),
+              DashboardActions.loadSummary({ categoryId: selectedCategoryId, scope }),
+            );
+          }
+
+          return of(DashboardActions.loadSummary({ categoryId: selectedCategoryId, scope }));
+        }
+
+        return this.categoriesApi
           .getPaged({ page: 1, pageSize: 100, isActive: true, sortBy: 'name', sortDirection: 'asc' })
           .pipe(
             switchMap((res) => {
-              const laptop =
-                res.items.find(
-                  (c) =>
-                    c.code.toUpperCase() === 'LAP' || c.name.trim().toLowerCase() === 'laptop',
-                ) ?? res.items.find((c) => c.name.toLowerCase().includes('laptop'));
-              const selectedCategoryId = laptop ? laptop.id : null;
+              const selectedCategoryId = hasInitialized
+                ? existingCatId
+                : this.pickDefaultCategoryId(res.items);
+
               return of(
+                ReferenceActions.loadCategoriesSuccess({ categories: res.items }),
                 DashboardActions.initializeDashboardCategoriesLoaded({
                   categories: res.items,
                   selectedCategoryId,
@@ -55,6 +96,7 @@ export class DashboardEffects {
             }),
             catchError(() =>
               of(
+                ReferenceActions.loadCategoriesFailure(),
                 DashboardActions.initializeDashboardCategoriesLoaded({
                   categories: [],
                   selectedCategoryId: null,
@@ -62,8 +104,8 @@ export class DashboardEffects {
                 DashboardActions.loadSummary({ categoryId: null, scope }),
               ),
             ),
-          ),
-      ),
+          );
+      }),
     ),
   );
 
@@ -77,18 +119,54 @@ export class DashboardEffects {
   loadSummary$ = createEffect(() =>
     this.actions$.pipe(
       ofType(DashboardActions.loadSummary),
-      switchMap(({ categoryId, scope }) =>
-        this.dashboardApi.getSummary(categoryId, scope).pipe(
-          map((summary) => DashboardActions.loadSummarySuccess({ summary })),
+      switchMap(({ categoryId, scope }) => {
+        const key = buildDashboardSummaryKey(scope, categoryId);
+        return this.dashboardApi.getSummary(categoryId, scope).pipe(
+          map((summary) =>
+            DashboardActions.loadSummarySuccess({
+              key,
+              summary,
+              loadedAt: Date.now(),
+            }),
+          ),
           catchError((err: unknown) =>
             of(
               DashboardActions.loadSummaryFailure({
+                key,
                 error: extractApiError(err, 'Failed to load dashboard summary.').message,
               }),
             ),
           ),
-        ),
+        );
+      }),
+    ),
+  );
+
+  prefetchSummary$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(DashboardActions.prefetchSummary),
+      withLatestFrom(
+        this.store.select(selectSelectedCategoryId),
+        this.store.select(selectDashboardSummaryCache),
       ),
+      switchMap(([{ scope }, categoryId, summaryCache]) => {
+        const key = buildDashboardSummaryKey(scope, categoryId);
+        const existing = summaryCache[key];
+        if (existing && !isCacheStale(existing.loadedAt)) {
+          return EMPTY;
+        }
+
+        return this.dashboardApi.getSummary(categoryId, scope).pipe(
+          map((summary) =>
+            DashboardActions.prefetchSummarySuccess({
+              key,
+              summary,
+              loadedAt: Date.now(),
+            }),
+          ),
+          catchError(() => EMPTY),
+        );
+      }),
     ),
   );
 
@@ -130,9 +208,46 @@ export class DashboardEffects {
     ),
   );
 
+  loadMetricAssets$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(DashboardActions.loadMetricAssets),
+      switchMap(({ kind, scope, categoryId }) => {
+        const meta = DASHBOARD_METRIC_META[kind];
+        const filter: AssetFilterRequest = {
+          scope,
+          categoryId,
+          page: 1,
+          pageSize: METRIC_LIST_PAGE_SIZE,
+          sortBy: meta.isCost ? 'cost' : 'name',
+          sortDirection: meta.isCost ? 'desc' : 'asc',
+          ...meta.assetFilter,
+        };
+
+        return this.assetsApi.getPaged(filter).pipe(
+          map((assets) => DashboardActions.loadMetricAssetsSuccess({ assets })),
+          catchError((err: unknown) =>
+            of(
+              DashboardActions.loadMetricAssetsFailure({
+                error: this.extractErrorAndNotify(err, 'Failed to load metric assets.'),
+              }),
+            ),
+          ),
+        );
+      }),
+    ),
+  );
+
   // #endregion
 
   // #region Private Methods
+
+  private pickDefaultCategoryId(categories: CategoryDto[]): number | null {
+    const laptop =
+      categories.find(
+        (c) => c.code.toUpperCase() === 'LAP' || c.name.trim().toLowerCase() === 'laptop',
+      ) ?? categories.find((c) => c.name.toLowerCase().includes('laptop'));
+    return laptop ? laptop.id : null;
+  }
 
   private loadAllAssignedAssets(
     scope: AssetFilterRequest['scope'],
@@ -202,7 +317,12 @@ export class DashboardEffects {
   }
 
   private handleDetailsError(err: unknown) {
-    const message = extractApiError(err, 'Failed to load details.').message;
+    const message = this.extractErrorAndNotify(err, 'Failed to load details.');
+    return of(DashboardActions.loadDetailsFailure({ error: message }));
+  }
+
+  private extractErrorAndNotify(err: unknown, fallbackMessage: string): string {
+    const message = extractApiError(err, fallbackMessage).message;
     if (
       !(
         err instanceof HttpErrorResponse &&
@@ -211,7 +331,7 @@ export class DashboardEffects {
     ) {
       this.toastService.error(message);
     }
-    return of(DashboardActions.loadDetailsFailure({ error: message }));
+    return message;
   }
 
   // #endregion

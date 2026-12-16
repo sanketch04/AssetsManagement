@@ -15,8 +15,12 @@ export const CategoriesActions = createActionGroup({
   source: 'Categories',
   events: {
     'Load Categories': props<{ query: CategoryFilterRequest }>(),
-    'Load Categories Success': props<{ paged: PagedResult<CategoryDto> }>(),
-    'Load Categories Failure': emptyProps(),
+    'Load Categories Success': props<{
+      key: string;
+      paged: PagedResult<CategoryDto>;
+      loadedAt: number;
+    }>(),
+    'Load Categories Failure': props<{ key: string }>(),
     'Load Field Template': props<{ categoryId: number }>(),
     'Load Field Template Success': props<{ fields: CategoryFieldDefinitionDto[] }>(),
     'Load Field Template Failure': emptyProps(),

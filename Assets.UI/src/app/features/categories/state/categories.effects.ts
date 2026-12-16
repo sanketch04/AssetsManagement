@@ -5,7 +5,9 @@ import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { catchError, exhaustMap, map, of, switchMap } from 'rxjs';
 import { CategoriesApi } from '../../../core/api/categories.api';
 import { ToastService } from '../../../core/services/toast.service';
+import { ReferenceActions } from '../../../core/state/reference/reference.actions';
 import { extractApiError } from '../../../shared/utils/error.util';
+import { buildQueryCacheKey } from '../../../shared/utils/query-cache.util';
 import { CategoriesActions } from './categories.actions';
 
 @Injectable()
@@ -23,15 +25,22 @@ export class CategoriesEffects {
   loadCategories$ = createEffect(() =>
     this.actions$.pipe(
       ofType(CategoriesActions.loadCategories),
-      switchMap(({ query }) =>
-        this.categoriesApi.getPaged(query).pipe(
-          map((paged) => CategoriesActions.loadCategoriesSuccess({ paged })),
+      switchMap(({ query }) => {
+        const key = buildQueryCacheKey(query);
+        return this.categoriesApi.getPaged(query).pipe(
+          map((paged) =>
+            CategoriesActions.loadCategoriesSuccess({
+              key,
+              paged,
+              loadedAt: Date.now(),
+            }),
+          ),
           catchError((err: unknown) => {
             this.toastService.error(extractApiError(err, 'Failed to load categories.').message);
-            return of(CategoriesActions.loadCategoriesFailure());
+            return of(CategoriesActions.loadCategoriesFailure({ key }));
           }),
-        ),
-      ),
+        );
+      }),
     ),
   );
 
@@ -52,9 +61,12 @@ export class CategoriesEffects {
       ofType(CategoriesActions.createCategory),
       exhaustMap(({ request }) =>
         this.categoriesApi.create(request).pipe(
-          map((category) => {
+          switchMap((category) => {
             this.toastService.success('Category created successfully.');
-            return CategoriesActions.createCategorySuccess({ category });
+            return of(
+              CategoriesActions.createCategorySuccess({ category }),
+              ReferenceActions.invalidateCategories(),
+            );
           }),
           catchError((err: unknown) =>
             of(
@@ -73,9 +85,12 @@ export class CategoriesEffects {
       ofType(CategoriesActions.updateCategory),
       exhaustMap(({ id, request }) =>
         this.categoriesApi.update(id, request).pipe(
-          map((category) => {
+          switchMap((category) => {
             this.toastService.success('Category updated successfully.');
-            return CategoriesActions.updateCategorySuccess({ category });
+            return of(
+              CategoriesActions.updateCategorySuccess({ category }),
+              ReferenceActions.invalidateCategories(),
+            );
           }),
           catchError((err: unknown) =>
             of(
@@ -94,9 +109,12 @@ export class CategoriesEffects {
       ofType(CategoriesActions.deactivateCategory),
       exhaustMap(({ id }) =>
         this.categoriesApi.deactivate(id).pipe(
-          map((message) => {
+          switchMap((message) => {
             this.toastService.success(message || 'Category deactivated.');
-            return CategoriesActions.deactivateCategorySuccess();
+            return of(
+              CategoriesActions.deactivateCategorySuccess(),
+              ReferenceActions.invalidateCategories(),
+            );
           }),
           catchError((err: unknown) => {
             this.toastService.error(extractApiError(err, 'Failed to deactivate category.').message);

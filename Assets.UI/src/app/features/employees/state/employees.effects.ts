@@ -2,17 +2,21 @@
 
 import { Injectable, inject } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
-import { catchError, exhaustMap, map, of, switchMap } from 'rxjs';
+import { Store } from '@ngrx/store';
+import { catchError, exhaustMap, filter, map, of, switchMap, withLatestFrom } from 'rxjs';
 import { EmployeesApi } from '../../../core/api/employees.api';
 import { ToastService } from '../../../core/services/toast.service';
 import { extractApiError } from '../../../shared/utils/error.util';
+import { buildQueryCacheKey } from '../../../shared/utils/query-cache.util';
 import { EmployeesActions } from './employees.actions';
+import { employeesFeature } from './employees.reducer';
 
 @Injectable()
 export class EmployeesEffects {
   // #region Fields
 
   private readonly actions$ = inject(Actions);
+  private readonly store = inject(Store);
   private readonly employeesApi = inject(EmployeesApi);
   private readonly toastService = inject(ToastService);
 
@@ -23,22 +27,31 @@ export class EmployeesEffects {
   loadEmployees$ = createEffect(() =>
     this.actions$.pipe(
       ofType(EmployeesActions.loadEmployees),
-      switchMap(({ query }) =>
-        this.employeesApi.getPaged(query).pipe(
-          map((paged) => EmployeesActions.loadEmployeesSuccess({ paged })),
+      switchMap(({ query }) => {
+        const key = buildQueryCacheKey(query);
+        return this.employeesApi.getPaged(query).pipe(
+          map((paged) =>
+            EmployeesActions.loadEmployeesSuccess({
+              key,
+              paged,
+              loadedAt: Date.now(),
+            }),
+          ),
           catchError((err: unknown) => {
             this.toastService.error(extractApiError(err, 'Failed to load employees.').message);
-            return of(EmployeesActions.loadEmployeesFailure());
+            return of(EmployeesActions.loadEmployeesFailure({ key }));
           }),
-        ),
-      ),
+        );
+      }),
     ),
   );
 
   loadDropdown$ = createEffect(() =>
     this.actions$.pipe(
       ofType(EmployeesActions.loadDropdown),
-      switchMap(({ notifyOnError }) =>
+      withLatestFrom(this.store.select(employeesFeature.selectDropdownLoaded)),
+      filter(([, loaded]) => !loaded),
+      switchMap(([{ notifyOnError }]) =>
         this.employeesApi.getDropdown().pipe(
           map((employees) => EmployeesActions.loadDropdownSuccess({ employees })),
           catchError((err: unknown) => {

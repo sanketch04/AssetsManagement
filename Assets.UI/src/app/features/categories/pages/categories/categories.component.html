@@ -10,28 +10,28 @@
 </app-page-header>
 
 <!-- Filters -->
-<div class="mb-4 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-  <div class="relative flex-1 max-w-sm">
-    <lucide-icon
-      [img]="Search"
-      class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-    />
-    <input
-      type="search"
-      [value]="searchText()"
-      (input)="onSearchInput($event)"
-      placeholder="Search by name or code..."
-      aria-label="Search categories"
-      class="w-full rounded-lg border border-slate-300 py-2 pr-3 pl-11 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-    />
-  </div>
+<div class="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+  <div class="flex flex-wrap items-center gap-3">
+    <div class="relative min-w-[16rem] flex-1 max-w-sm">
+      <lucide-icon
+        [img]="Search"
+        class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+      />
+      <input
+        type="search"
+        [value]="searchText()"
+        (input)="onSearchInput($event)"
+        placeholder="Search by name or code..."
+        aria-label="Search categories"
+        class="form-control form-search w-full"
+      />
+    </div>
 
-  <div class="flex items-center gap-2">
     <select
       [value]="activeFilter()"
       (change)="onActiveFilterChange($event)"
-      aria-label="Filter by status"
-      class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+      aria-label="Status"
+      class="form-control form-select min-w-[9rem]"
     >
       <option value="all">All statuses</option>
       <option value="true">Active only</option>

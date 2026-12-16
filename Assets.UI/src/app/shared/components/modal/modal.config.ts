@@ -1,4 +1,4 @@
-export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | '3xl';
+export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | '3xl' | 'metric';
 
 export const SIZE_CLASSES: Record<ModalSize, string> = {
   sm: 'max-w-md',
@@ -6,6 +6,7 @@ export const SIZE_CLASSES: Record<ModalSize, string> = {
   lg: 'max-w-2xl',
   xl: 'max-w-4xl',
   '3xl': 'max-w-3xl',
+  metric: 'max-w-xl',
 };
 
 export const FOCUSABLE_SELECTOR =

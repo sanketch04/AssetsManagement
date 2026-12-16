@@ -3,19 +3,30 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
-import { catchError, exhaustMap, forkJoin, map, mergeMap, of, switchMap } from 'rxjs';
+import { Store } from '@ngrx/store';
+import { catchError, exhaustMap, forkJoin, map, mergeMap, of, switchMap, withLatestFrom } from 'rxjs';
 import { AssetsApi } from '../../../core/api/assets.api';
 import { CategoriesApi } from '../../../core/api/categories.api';
 import { ClientsApi } from '../../../core/api/clients.api';
 import { ToastService } from '../../../core/services/toast.service';
+import { ReferenceActions } from '../../../core/state/reference/reference.actions';
+import {
+  selectCategoriesLoaded,
+  selectClientsLoaded,
+  selectReferenceCategories,
+  selectReferenceClients,
+} from '../../../core/state/reference/reference.selectors';
 import { extractApiError } from '../../../shared/utils/error.util';
+import { buildQueryCacheKey } from '../../../shared/utils/query-cache.util';
 import { AssetsActions } from './assets.actions';
+import { selectAssetCategories, selectAssetCategoriesLoaded } from './assets.selectors';
 
 @Injectable()
 export class AssetsEffects {
   // #region Fields
 
   private readonly actions$ = inject(Actions);
+  private readonly store = inject(Store);
   private readonly assetsApi = inject(AssetsApi);
   private readonly categoriesApi = inject(CategoriesApi);
   private readonly clientsApi = inject(ClientsApi);
@@ -29,64 +40,121 @@ export class AssetsEffects {
   loadAssets$ = createEffect(() =>
     this.actions$.pipe(
       ofType(AssetsActions.loadAssets),
-      switchMap(({ query }) =>
-        this.assetsApi.getPaged(query).pipe(
-          map((paged) => AssetsActions.loadAssetsSuccess({ paged })),
+      switchMap(({ query }) => {
+        const key = buildQueryCacheKey(query);
+        return this.assetsApi.getPaged(query).pipe(
+          map((paged) =>
+            AssetsActions.loadAssetsSuccess({
+              key,
+              paged,
+              loadedAt: Date.now(),
+            }),
+          ),
           catchError((err: unknown) => {
             this.toastService.error(extractApiError(err, 'Failed to load assets.').message);
-            return of(AssetsActions.loadAssetsFailure());
+            return of(AssetsActions.loadAssetsFailure({ key }));
           }),
-        ),
-      ),
+        );
+      }),
     ),
   );
 
   loadListCategories$ = createEffect(() =>
     this.actions$.pipe(
       ofType(AssetsActions.loadListCategories),
-      switchMap(() =>
-        this.categoriesApi
+      withLatestFrom(
+        this.store.select(selectAssetCategories),
+        this.store.select(selectAssetCategoriesLoaded),
+      ),
+      switchMap(([, existingCategories, loaded]) => {
+        if (loaded) {
+          return of(AssetsActions.loadListCategoriesSuccess({ categories: existingCategories }));
+        }
+
+        return this.categoriesApi
           .getPaged({ page: 1, pageSize: 100, sortBy: 'name', sortDirection: 'asc' })
           .pipe(
             map((res) => AssetsActions.loadListCategoriesSuccess({ categories: res.items })),
             catchError(() => of(AssetsActions.loadListCategoriesSuccess({ categories: [] }))),
-          ),
-      ),
+          );
+      }),
     ),
   );
 
   loadListClients$ = createEffect(() =>
     this.actions$.pipe(
       ofType(AssetsActions.loadListClients),
-      switchMap(() =>
-        this.clientsApi.getDropdown().pipe(
-          map((clients) => AssetsActions.loadListClientsSuccess({ clients })),
-          catchError(() => of(AssetsActions.loadListClientsSuccess({ clients: [] }))),
-        ),
+      withLatestFrom(
+        this.store.select(selectReferenceClients),
+        this.store.select(selectClientsLoaded),
       ),
+      switchMap(([, cachedClients, loaded]) => {
+        if (loaded) {
+          return of(AssetsActions.loadListClientsSuccess({ clients: cachedClients }));
+        }
+
+        return this.clientsApi.getDropdown().pipe(
+          switchMap((clients) =>
+            of(
+              ReferenceActions.loadClientsSuccess({ clients }),
+              AssetsActions.loadListClientsSuccess({ clients }),
+            ),
+          ),
+          catchError(() => of(AssetsActions.loadListClientsSuccess({ clients: [] }))),
+        );
+      }),
     ),
   );
 
   loadFormData$ = createEffect(() =>
     this.actions$.pipe(
       ofType(AssetsActions.loadFormData),
-      switchMap(({ assetId }) =>
-        forkJoin({
-          catPage: this.categoriesApi.getPaged({
-            page: 1,
-            pageSize: 100,
-            isActive: true,
-            sortBy: 'name',
-            sortDirection: 'asc',
-          }),
-          clients: this.clientsApi.getDropdown().pipe(catchError(() => of([]))),
+      withLatestFrom(
+        this.store.select(selectReferenceCategories),
+        this.store.select(selectCategoriesLoaded),
+        this.store.select(selectReferenceClients),
+        this.store.select(selectClientsLoaded),
+      ),
+      switchMap(([{ assetId }, cachedCats, catsLoaded, cachedClients, clientsLoaded]) => {
+        const cats$ = catsLoaded
+          ? of({ items: cachedCats, fromCache: true })
+          : this.categoriesApi
+              .getPaged({
+                page: 1,
+                pageSize: 100,
+                isActive: true,
+                sortBy: 'name',
+                sortDirection: 'asc',
+              })
+              .pipe(map((res) => ({ items: res.items, fromCache: false })));
+
+        const clients$ = clientsLoaded
+          ? of({ items: cachedClients, fromCache: true })
+          : this.clientsApi.getDropdown().pipe(
+              map((items) => ({ items, fromCache: false })),
+              catchError(() => of({ items: [] as typeof cachedClients, fromCache: true })),
+            );
+
+        return forkJoin({
+          catRes: cats$,
+          clientRes: clients$,
         }).pipe(
-          switchMap(({ catPage, clients }) => {
+          switchMap(({ catRes, clientRes }) => {
+            const extraActions = [
+              ...(!catRes.fromCache
+                ? [ReferenceActions.loadCategoriesSuccess({ categories: catRes.items })]
+                : []),
+              ...(!clientRes.fromCache
+                ? [ReferenceActions.loadClientsSuccess({ clients: clientRes.items })]
+                : []),
+            ];
+
             if (!assetId) {
               return of(
+                ...extraActions,
                 AssetsActions.loadFormDataSuccess({
-                  categories: catPage.items,
-                  clients,
+                  categories: catRes.items,
+                  clients: clientRes.items,
                   asset: null,
                 }),
               );
@@ -97,15 +165,16 @@ export class AssetsEffects {
                 if (asset.status === 'Retired') {
                   this.toastService.warning('Retired assets cannot be edited.');
                   void this.router.navigate(['/assets', asset.id]);
-                  return of(AssetsActions.loadFormDataFailure());
+                  return of(...extraActions, AssetsActions.loadFormDataFailure());
                 }
 
-                const existsInActive = catPage.items.some((c) => c.id === asset.categoryId);
+                const existsInActive = catRes.items.some((c) => c.id === asset.categoryId);
                 if (existsInActive) {
                   return of(
+                    ...extraActions,
                     AssetsActions.loadFormDataSuccess({
-                      categories: catPage.items,
-                      clients,
+                      categories: catRes.items,
+                      clients: clientRes.items,
                       asset,
                     }),
                   );
@@ -113,18 +182,22 @@ export class AssetsEffects {
 
                 // Load inactive category so its template fields still render in edit mode.
                 return this.categoriesApi.getById(asset.categoryId).pipe(
-                  map((cat) =>
-                    AssetsActions.loadFormDataSuccess({
-                      categories: [...catPage.items, cat],
-                      clients,
-                      asset,
-                    }),
+                  switchMap((cat) =>
+                    of(
+                      ...extraActions,
+                      AssetsActions.loadFormDataSuccess({
+                        categories: [...catRes.items, cat],
+                        clients: clientRes.items,
+                        asset,
+                      }),
+                    ),
                   ),
                   catchError(() =>
                     of(
+                      ...extraActions,
                       AssetsActions.loadFormDataSuccess({
-                        categories: catPage.items,
-                        clients,
+                        categories: catRes.items,
+                        clients: clientRes.items,
                         asset,
                       }),
                     ),
@@ -134,7 +207,7 @@ export class AssetsEffects {
               catchError((err: unknown) => {
                 this.toastService.error(extractApiError(err, 'Failed to load asset.').message);
                 void this.router.navigate(['/assets']);
-                return of(AssetsActions.loadFormDataFailure());
+                return of(...extraActions, AssetsActions.loadFormDataFailure());
               }),
             );
           }),
@@ -142,8 +215,8 @@ export class AssetsEffects {
             this.toastService.error(extractApiError(err, 'Failed to load categories.').message);
             return of(AssetsActions.loadFormDataFailure());
           }),
-        ),
-      ),
+        );
+      }),
     ),
   );
 
@@ -271,12 +344,16 @@ export class AssetsEffects {
   loadDetailRelated$ = createEffect(() =>
     this.actions$.pipe(
       ofType(AssetsActions.loadAssetDetailSuccess),
-      mergeMap(({ asset }) =>
-        of(
-          AssetsActions.loadFieldTemplate({ categoryId: asset.categoryId }),
+      withLatestFrom(this.store.select(selectReferenceCategories)),
+      mergeMap(([{ asset }, cachedCategories]) => {
+        const cachedCategory = cachedCategories.find((c) => c.id === asset.categoryId);
+        return of(
+          cachedCategory
+            ? AssetsActions.loadFieldTemplateSuccess({ fields: cachedCategory.fields })
+            : AssetsActions.loadFieldTemplate({ categoryId: asset.categoryId }),
           AssetsActions.loadAssetHistory({ assetId: asset.id }),
-        ),
-      ),
+        );
+      }),
     ),
   );
 

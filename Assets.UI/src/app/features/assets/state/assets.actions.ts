@@ -24,8 +24,12 @@ export const AssetsActions = createActionGroup({
   source: 'Assets',
   events: {
     'Load Assets': props<{ query: AssetFilterRequest }>(),
-    'Load Assets Success': props<{ paged: PagedResult<AssetListDto> }>(),
-    'Load Assets Failure': emptyProps(),
+    'Load Assets Success': props<{
+      key: string;
+      paged: PagedResult<AssetListDto>;
+      loadedAt: number;
+    }>(),
+    'Load Assets Failure': props<{ key: string }>(),
     'Load List Categories': emptyProps(),
     'Load List Categories Success': props<{ categories: CategoryDto[] }>(),
     'Load List Clients': emptyProps(),

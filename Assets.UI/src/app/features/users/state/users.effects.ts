@@ -6,6 +6,7 @@ import { catchError, exhaustMap, map, of, switchMap } from 'rxjs';
 import { UsersApi } from '../../../core/api/users.api';
 import { ToastService } from '../../../core/services/toast.service';
 import { extractApiError } from '../../../shared/utils/error.util';
+import { buildQueryCacheKey } from '../../../shared/utils/query-cache.util';
 import { UsersActions } from './users.actions';
 
 @Injectable()
@@ -23,15 +24,22 @@ export class UsersEffects {
   loadUsers$ = createEffect(() =>
     this.actions$.pipe(
       ofType(UsersActions.loadUsers),
-      switchMap(({ query }) =>
-        this.usersApi.getPaged(query).pipe(
-          map((paged) => UsersActions.loadUsersSuccess({ paged })),
+      switchMap(({ query }) => {
+        const key = buildQueryCacheKey(query);
+        return this.usersApi.getPaged(query).pipe(
+          map((paged) =>
+            UsersActions.loadUsersSuccess({
+              key,
+              paged,
+              loadedAt: Date.now(),
+            }),
+          ),
           catchError((err: unknown) => {
             this.toastService.error(extractApiError(err, 'Failed to load users.').message);
-            return of(UsersActions.loadUsersFailure());
+            return of(UsersActions.loadUsersFailure({ key }));
           }),
-        ),
-      ),
+        );
+      }),
     ),
   );
 
