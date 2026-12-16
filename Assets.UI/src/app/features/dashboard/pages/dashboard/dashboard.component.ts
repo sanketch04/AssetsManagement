@@ -12,7 +12,11 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
-import { ChartData } from 'chart.js';
+import {ArcElement,BarController,BarElement,CategoryScale,ChartData,DoughnutController,Legend,
+  LinearScale,
+  Tooltip,
+} from 'chart.js';
+import { BaseChartDirective, provideCharts } from 'ng2-charts';
 import {
   AlertTriangle,
   Archive,
@@ -30,7 +34,6 @@ import {
   Users,
   Wrench,
 } from 'lucide-angular';
-import { BaseChartDirective, provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { AssetScope } from '../../../../core/models';
 import { selectAssetScope, selectIsClientScope } from '../../../../core/state/scope/scope.selectors';
 import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
@@ -43,6 +46,8 @@ import { DashboardClientTableComponent } from '../../components/dashboard-client
 import { DashboardOperationalListsComponent } from '../../components/dashboard-operational-lists/dashboard-operational-lists.component';
 import { DashboardDetailsKind } from '../../dialogs/dashboard-details-dialog/dashboard-details.model';
 import { DashboardDetailsDialogComponent } from '../../dialogs/dashboard-details-dialog/dashboard-details-dialog.component';
+import { DashboardMetricKind } from '../../dialogs/dashboard-metric-dialog/dashboard-metric.model';
+import { DashboardMetricDialogComponent } from '../../dialogs/dashboard-metric-dialog/dashboard-metric-dialog.component';
 import { DashboardActions } from '../../state/dashboard.actions';
 import {
   selectDashboardCategories,
@@ -74,9 +79,23 @@ import {
     DashboardOperationalListsComponent,
     AssetFormModalComponent,
     DashboardDetailsDialogComponent,
+    DashboardMetricDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [provideCharts(withDefaultRegisterables())],
+  providers: [
+    provideCharts({
+      registerables: [
+        DoughnutController,
+        ArcElement,
+        BarController,
+        BarElement,
+        CategoryScale,
+        LinearScale,
+        Tooltip,
+        Legend,
+      ],
+    }),
+  ],
   host: {
     '(document:click)': 'onDocumentClick($event)',
     '(document:keydown.escape)': 'closeCategoryMenu()',
@@ -120,6 +139,8 @@ export class DashboardComponent implements OnInit {
   protected readonly addModalOpen = signal(false);
   protected readonly detailsModalOpen = signal(false);
   protected readonly detailsKind = signal<DashboardDetailsKind | null>(null);
+  protected readonly metricModalOpen = signal(false);
+  protected readonly metricKind = signal<DashboardMetricKind | null>(null);
 
   protected readonly detailsCardCount = computed(() => {
     const totals = this.summary()?.totals;
@@ -222,6 +243,7 @@ export class DashboardComponent implements OnInit {
         if (this.initializedScope !== currentScope) {
           this.initializedScope = currentScope;
           this.detailsModalOpen.set(false);
+          this.metricModalOpen.set(false);
           this.store.dispatch(
             DashboardActions.loadSummary({
               categoryId: this.selectedCategoryId(),
@@ -242,11 +264,12 @@ export class DashboardComponent implements OnInit {
     this.store.dispatch(DashboardActions.initializeDashboard({ scope: this.scope() }));
   }
 
-  loadSummary(): void {
+  loadSummary(forceRefresh = false): void {
     this.store.dispatch(
       DashboardActions.loadSummary({
         categoryId: this.selectedCategoryId(),
         scope: this.scope(),
+        forceRefresh,
       }),
     );
   }
@@ -277,14 +300,6 @@ export class DashboardComponent implements OnInit {
     }
   }
 
-  protected assetQueryParams(extra?: Record<string, string | number>): Record<string, string | number> {
-    const categoryId = this.selectedCategoryId();
-    return {
-      ...(categoryId !== null ? { categoryId } : {}),
-      ...(extra ?? {}),
-    };
-  }
-
   protected openAddModal(): void {
     this.addModalOpen.set(true);
   }
@@ -298,9 +313,18 @@ export class DashboardComponent implements OnInit {
     this.detailsModalOpen.set(false);
   }
 
+  protected openMetricModal(kind: DashboardMetricKind): void {
+    this.metricKind.set(kind);
+    this.metricModalOpen.set(true);
+  }
+
+  protected closeMetricModal(): void {
+    this.metricModalOpen.set(false);
+  }
+
   protected onAssetCreated(): void {
     this.addModalOpen.set(false);
-    this.loadSummary();
+    this.loadSummary(true);
   }
 
   // #endregion

@@ -33,7 +33,8 @@ public static class CorsExtensions
                 policy
                     .WithOrigins(origins)
                     .AllowAnyHeader()
-                    .AllowAnyMethod();
+                    .AllowAnyMethod()
+                    .SetPreflightMaxAge(TimeSpan.FromHours(1));
             });
         });
 

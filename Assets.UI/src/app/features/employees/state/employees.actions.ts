@@ -16,8 +16,12 @@ export const EmployeesActions = createActionGroup({
   source: 'Employees',
   events: {
     'Load Employees': props<{ query: EmployeeFilterRequest }>(),
-    'Load Employees Success': props<{ paged: PagedResult<EmployeeDto> }>(),
-    'Load Employees Failure': emptyProps(),
+    'Load Employees Success': props<{
+      key: string;
+      paged: PagedResult<EmployeeDto>;
+      loadedAt: number;
+    }>(),
+    'Load Employees Failure': props<{ key: string }>(),
     'Load Dropdown': props<{ notifyOnError?: boolean }>(),
     'Load Dropdown Success': props<{ employees: EmployeeLookupDto[] }>(),
     'Load Dropdown Failure': emptyProps(),

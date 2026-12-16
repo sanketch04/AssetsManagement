@@ -2,18 +2,22 @@
 
 import { Injectable, inject } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
-import { catchError, exhaustMap, map, of, switchMap } from 'rxjs';
+import { Store } from '@ngrx/store';
+import { catchError, exhaustMap, filter, map, of, switchMap, withLatestFrom } from 'rxjs';
 import { AssignmentsApi } from '../../../core/api/assignments.api';
 import { EmployeesApi } from '../../../core/api/employees.api';
 import { ToastService } from '../../../core/services/toast.service';
 import { extractApiError } from '../../../shared/utils/error.util';
+import { buildQueryCacheKey } from '../../../shared/utils/query-cache.util';
 import { AssignmentsActions } from './assignments.actions';
+import { assignmentsFeature } from './assignments.reducer';
 
 @Injectable()
 export class AssignmentsEffects {
   // #region Fields
 
   private readonly actions$ = inject(Actions);
+  private readonly store = inject(Store);
   private readonly assignmentsApi = inject(AssignmentsApi);
   private readonly employeesApi = inject(EmployeesApi);
   private readonly toastService = inject(ToastService);
@@ -25,22 +29,31 @@ export class AssignmentsEffects {
   loadAssignments$ = createEffect(() =>
     this.actions$.pipe(
       ofType(AssignmentsActions.loadAssignments),
-      switchMap(({ query }) =>
-        this.assignmentsApi.getPaged(query).pipe(
-          map((paged) => AssignmentsActions.loadAssignmentsSuccess({ paged })),
+      switchMap(({ query }) => {
+        const key = buildQueryCacheKey(query);
+        return this.assignmentsApi.getPaged(query).pipe(
+          map((paged) =>
+            AssignmentsActions.loadAssignmentsSuccess({
+              key,
+              paged,
+              loadedAt: Date.now(),
+            }),
+          ),
           catchError((err: unknown) => {
             this.toastService.error(extractApiError(err, 'Failed to load assignments.').message);
-            return of(AssignmentsActions.loadAssignmentsFailure());
+            return of(AssignmentsActions.loadAssignmentsFailure({ key }));
           }),
-        ),
-      ),
+        );
+      }),
     ),
   );
 
   loadEmployeeDropdown$ = createEffect(() =>
     this.actions$.pipe(
       ofType(AssignmentsActions.loadEmployeeDropdown),
-      switchMap(({ notifyOnError }) =>
+      withLatestFrom(this.store.select(assignmentsFeature.selectEmployeesLoaded)),
+      filter(([, loaded]) => !loaded),
+      switchMap(([{ notifyOnError }]) =>
         this.employeesApi.getDropdown().pipe(
           map((employees) => AssignmentsActions.loadEmployeeDropdownSuccess({ employees })),
           catchError((err: unknown) => {

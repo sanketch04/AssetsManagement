@@ -4,6 +4,7 @@
       type="text"
       role="combobox"
       [id]="inputId()"
+      [attr.aria-label]="ariaLabel()"
       [attr.aria-expanded]="isOpen()"
       [attr.aria-controls]="listId()"
       aria-autocomplete="list"
@@ -13,16 +14,16 @@
       (focus)="openDropdown()"
       (input)="onSearchInput($event)"
       (keydown)="onKeyDown($event)"
-      class="w-full rounded-lg border border-slate-300 bg-white py-2 pr-14 pl-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:bg-slate-100"
+      class="form-control w-full pr-14"
     />
 
-    <div class="absolute inset-y-0 right-0 flex items-center gap-0.5 pr-2">
+    <div class="absolute inset-y-0 right-0 flex items-center gap-0.5 pr-3">
       @if (clearable() && selectedValue() !== null && !disabled()) {
         <button
           type="button"
           (click)="clearSelection($event)"
           aria-label="Clear selection"
-          class="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          class="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
           <lucide-icon [img]="X" class="h-3.5 w-3.5" />
         </button>
@@ -33,7 +34,7 @@
         (click)="toggleDropdown()"
         aria-label="Toggle options"
         tabindex="-1"
-        class="rounded p-1 text-slate-400 hover:text-slate-600"
+        class="rounded p-0.5 text-slate-500 hover:text-slate-700"
       >
         <lucide-icon [img]="ChevronDown" class="h-4 w-4" />
       </button>

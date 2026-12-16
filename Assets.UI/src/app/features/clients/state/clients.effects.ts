@@ -7,7 +7,9 @@ import { AssetsApi } from '../../../core/api/assets.api';
 import { ClientsApi } from '../../../core/api/clients.api';
 import { ASSET_SCOPE } from '../../../core/models';
 import { ToastService } from '../../../core/services/toast.service';
+import { ReferenceActions } from '../../../core/state/reference/reference.actions';
 import { extractApiError } from '../../../shared/utils/error.util';
+import { buildQueryCacheKey } from '../../../shared/utils/query-cache.util';
 import { ClientsActions } from './clients.actions';
 
 @Injectable()
@@ -26,15 +28,22 @@ export class ClientsEffects {
   loadClients$ = createEffect(() =>
     this.actions$.pipe(
       ofType(ClientsActions.loadClients),
-      switchMap(({ query }) =>
-        this.clientsApi.getPaged(query).pipe(
-          map((paged) => ClientsActions.loadClientsSuccess({ paged })),
+      switchMap(({ query }) => {
+        const key = buildQueryCacheKey(query);
+        return this.clientsApi.getPaged(query).pipe(
+          map((paged) =>
+            ClientsActions.loadClientsSuccess({
+              key,
+              paged,
+              loadedAt: Date.now(),
+            }),
+          ),
           catchError((err: unknown) => {
             this.toastService.error(extractApiError(err, 'Failed to load clients.').message);
-            return of(ClientsActions.loadClientsFailure());
+            return of(ClientsActions.loadClientsFailure({ key }));
           }),
-        ),
-      ),
+        );
+      }),
     ),
   );
 
@@ -99,9 +108,12 @@ export class ClientsEffects {
       ofType(ClientsActions.createClient),
       exhaustMap(({ request }) =>
         this.clientsApi.create(request).pipe(
-          map((client) => {
+          switchMap((client) => {
             this.toastService.success(`Client ${client.code} created.`);
-            return ClientsActions.createClientSuccess({ client });
+            return of(
+              ClientsActions.createClientSuccess({ client }),
+              ReferenceActions.invalidateClients(),
+            );
           }),
           catchError((err: unknown) =>
             of(
@@ -120,9 +132,12 @@ export class ClientsEffects {
       ofType(ClientsActions.updateClient),
       exhaustMap(({ id, request }) =>
         this.clientsApi.update(id, request).pipe(
-          map((client) => {
+          switchMap((client) => {
             this.toastService.success('Client updated successfully.');
-            return ClientsActions.updateClientSuccess({ client });
+            return of(
+              ClientsActions.updateClientSuccess({ client }),
+              ReferenceActions.invalidateClients(),
+            );
           }),
           catchError((err: unknown) =>
             of(
@@ -141,9 +156,12 @@ export class ClientsEffects {
       ofType(ClientsActions.deactivateClient),
       exhaustMap(({ id }) =>
         this.clientsApi.deactivate(id).pipe(
-          map(() => {
+          switchMap(() => {
             this.toastService.success('Client deactivated.');
-            return ClientsActions.deactivateClientSuccess();
+            return of(
+              ClientsActions.deactivateClientSuccess(),
+              ReferenceActions.invalidateClients(),
+            );
           }),
           catchError((err: unknown) => {
             this.toastService.error(

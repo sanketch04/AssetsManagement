@@ -5,8 +5,9 @@
       (click)="toggleCategoryMenu()"
       [disabled]="loading()"
       aria-haspopup="listbox"
+      aria-label="Filter dashboard by category"
       [attr.aria-expanded]="categoryMenuOpen()"
-      class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
+      class="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-xs hover:bg-slate-50 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-50"
     >
       <lucide-icon [img]="Filter" class="h-4 w-4 text-slate-500" />
       <span>{{ selectedCategoryLabel() }}</span>
@@ -58,7 +59,7 @@
 
   <button
     type="button"
-    (click)="loadSummary()"
+    (click)="loadSummary(true)"
     [disabled]="loading()"
     title="Refresh dashboard"
     aria-label="Refresh dashboard"
@@ -93,7 +94,7 @@
 </app-page-header>
 
 @if (loading()) {
-  <div class="space-y-6">
+  <div class="flex flex-col gap-6">
     <app-skeleton variant="cards" [rows]="4" />
     <app-skeleton variant="cards" [rows]="4" />
     <app-skeleton variant="table" [rows]="5" [columns]="6" />
@@ -103,14 +104,14 @@
     <p class="text-sm font-medium text-red-600">{{ errorMessage() }}</p>
     <button
       type="button"
-      (click)="loadSummary()"
+      (click)="loadSummary(true)"
       class="mt-4 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
     >
       Try again
     </button>
   </div>
 } @else if (summary(); as data) {
-  <div class="space-y-6">
+  <div class="flex flex-col gap-6">
     <!-- KPI cards -->
     <section aria-label="Asset counts">
       <div [class]="countCardsGridClass()">
@@ -127,10 +128,11 @@
           </a>
         }
 
-        <a
-          routerLink="/assets"
-          [queryParams]="assetQueryParams()"
-          class="group rounded-xl border border-slate-200 bg-white shadow-xs transition-colors hover:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          (click)="openMetricModal('TOTAL_ASSETS')"
+          class="group w-full cursor-pointer rounded-xl border border-slate-200 bg-white text-left shadow-xs transition-colors hover:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           [class]="countCardLayoutClass()"
         >
           <div class="flex items-start justify-between gap-2 text-xs font-medium text-slate-500">
@@ -138,12 +140,13 @@
             <lucide-icon [img]="Package" class="text-slate-400 group-hover:text-indigo-600" [class]="countCardIconClass()" />
           </div>
           <p class="text-slate-900" [class]="countCardValueClass()">{{ data.totals.totalAssets }}</p>
-        </a>
+        </button>
 
-        <a
-          routerLink="/assets"
-          [queryParams]="assetQueryParams({ isAssigned: 'true' })"
-          class="group rounded-xl border border-slate-200 bg-white shadow-xs transition-colors hover:border-blue-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          (click)="openMetricModal('IN_USE')"
+          class="group w-full cursor-pointer rounded-xl border border-slate-200 bg-white text-left shadow-xs transition-colors hover:border-blue-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           [class]="countCardLayoutClass()"
         >
           <div class="flex items-start justify-between gap-2 text-xs font-medium text-slate-500">
@@ -151,12 +154,13 @@
             <lucide-icon [img]="UserCheck" class="text-blue-500" [class]="countCardIconClass()" />
           </div>
           <p class="text-blue-700" [class]="countCardValueClass()">{{ data.totals.assignedAssets }}</p>
-        </a>
+        </button>
 
-        <a
-          routerLink="/assets"
-          [queryParams]="assetQueryParams({ status: 'Available' })"
-          class="group rounded-xl border border-slate-200 bg-white shadow-xs transition-colors hover:border-emerald-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          (click)="openMetricModal('AVAILABLE')"
+          class="group w-full cursor-pointer rounded-xl border border-slate-200 bg-white text-left shadow-xs transition-colors hover:border-emerald-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           [class]="countCardLayoutClass()"
         >
           <div class="flex items-start justify-between gap-2 text-xs font-medium text-slate-500">
@@ -164,7 +168,7 @@
             <lucide-icon [img]="CheckCircle2" class="text-emerald-500" [class]="countCardIconClass()" />
           </div>
           <p class="text-emerald-700" [class]="countCardValueClass()">{{ data.totals.availableAssets }}</p>
-        </a>
+        </button>
 
         <button
           type="button"
@@ -227,62 +231,68 @@
     @if (!isClientScope()) {
       <section aria-label="Asset valuation">
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
-        <a
-          routerLink="/assets"
-          [queryParams]="assetQueryParams()"
-          class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 shadow-xs transition-colors hover:border-indigo-300 sm:col-span-2 lg:col-span-1"
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          (click)="openMetricModal('TOTAL_COST')"
+          class="w-full cursor-pointer rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 text-left shadow-xs transition-colors hover:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:col-span-2 lg:col-span-1"
         >
           <div class="flex items-center justify-between text-xs font-medium text-indigo-700">
             <span>Total cost</span>
             <lucide-icon [img]="IndianRupee" class="h-4 w-4" />
           </div>
           <p class="mt-2 text-xl font-bold text-indigo-950 tabular-nums">{{ data.costs.totalCost | money }}</p>
-        </a>
+        </button>
 
-        <a
-          routerLink="/assets"
-          [queryParams]="assetQueryParams({ isAssigned: 'true' })"
-          class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-colors hover:border-slate-300"
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          (click)="openMetricModal('ASSIGNED_COST')"
+          class="w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-4 text-left shadow-xs transition-colors hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
           <p class="text-xs font-medium text-slate-500">Assigned cost</p>
           <p class="mt-2 text-lg font-semibold text-slate-900 tabular-nums">{{ data.costs.assignedCost | money }}</p>
-        </a>
+        </button>
 
-        <a
-          routerLink="/assets"
-          [queryParams]="assetQueryParams({ status: 'Available' })"
-          class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-colors hover:border-slate-300"
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          (click)="openMetricModal('AVAILABLE_COST')"
+          class="w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-4 text-left shadow-xs transition-colors hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
           <p class="text-xs font-medium text-slate-500">Available cost</p>
           <p class="mt-2 text-lg font-semibold text-slate-900 tabular-nums">{{ data.costs.availableCost | money }}</p>
-        </a>
+        </button>
 
-        <a
-          routerLink="/assets"
-          [queryParams]="assetQueryParams({ status: 'UnderRepair' })"
-          class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-colors hover:border-slate-300"
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          (click)="openMetricModal('UNDER_REPAIR_COST')"
+          class="w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-4 text-left shadow-xs transition-colors hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
           <p class="text-xs font-medium text-slate-500">Under repair cost</p>
           <p class="mt-2 text-lg font-semibold text-slate-900 tabular-nums">{{ data.costs.underRepairCost | money }}</p>
-        </a>
+        </button>
 
-        <a
-          routerLink="/assets"
-          [queryParams]="assetQueryParams({ status: 'Retired' })"
-          class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-colors hover:border-slate-300"
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          (click)="openMetricModal('RETIRED_COST')"
+          class="w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-4 text-left shadow-xs transition-colors hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
           <p class="text-xs font-medium text-slate-500">Retired cost</p>
           <p class="mt-2 text-lg font-semibold text-slate-900 tabular-nums">{{ data.costs.retiredCost | money }}</p>
-        </a>
+        </button>
 
-        <a
-          routerLink="/assets"
-          [queryParams]="assetQueryParams({ condition: 'Damaged' })"
-          class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-colors hover:border-slate-300"
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          (click)="openMetricModal('DAMAGED_COST')"
+          class="w-full cursor-pointer rounded-xl border border-slate-200 bg-white p-4 text-left shadow-xs transition-colors hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
           <p class="text-xs font-medium text-slate-500">Damaged assets cost</p>
           <p class="mt-2 text-lg font-semibold text-orange-700 tabular-nums">{{ data.costs.damagedAssetsCost | money }}</p>
-        </a>
+        </button>
       </div>
       </section>
     }
@@ -382,4 +392,14 @@
   [cardCount]="detailsCardCount()"
   [totalEmployees]="summary()?.totals?.totalEmployees ?? 0"
   (closed)="closeDetailsModal()"
+/>
+
+<app-dashboard-metric-dialog
+  [isOpen]="metricModalOpen()"
+  [kind]="metricKind()"
+  [scope]="scope()"
+  [summary]="summary()"
+  [categoryId]="selectedCategoryId()"
+  [categoryLabel]="selectedCategoryLabel()"
+  (closed)="closeMetricModal()"
 />

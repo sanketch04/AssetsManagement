@@ -12,24 +12,27 @@
     <div class="p-6 text-center text-sm text-slate-500">No active categories found.</div>
   } @else {
     <div class="overflow-x-auto">
-      <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <table
+        class="w-full table-fixed divide-y divide-slate-200 text-sm"
+        [class]="showCost() ? 'min-w-[880px]' : 'min-w-[740px]'"
+      >
         <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
           <tr>
             <th class="px-5 py-3 text-left">Category</th>
-            <th class="px-4 py-3 text-right">Total</th>
-            <th class="px-4 py-3 text-right">Available</th>
-            <th class="px-4 py-3 text-right">In use</th>
-            <th class="px-4 py-3 text-right">Under repair</th>
-            <th class="px-4 py-3 text-right">Retired</th>
+            <th class="w-24 px-4 py-3 text-right">Total</th>
+            <th class="w-28 px-4 py-3 text-right">Available</th>
+            <th class="w-24 px-4 py-3 text-right">In use</th>
+            <th class="w-36 px-4 py-3 text-right">Under repair</th>
+            <th class="py-3 text-right" [class]="showCost() ? 'w-24 px-4' : 'w-28 px-5'">Retired</th>
             @if (showCost()) {
-              <th class="px-5 py-3 text-right">Total cost</th>
+              <th class="w-36 px-5 py-3 text-right">Total cost</th>
             }
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
           @for (row of rows(); track row.categoryId) {
             <tr class="hover:bg-slate-50">
-              <td class="px-5 py-3 font-medium text-slate-900">
+              <td class="truncate px-5 py-3 font-medium text-slate-900">
                 <a
                   [routerLink]="['/assets']"
                   [queryParams]="{ categoryId: row.categoryId }"
@@ -43,7 +46,7 @@
               <td class="px-4 py-3 text-right text-emerald-700 tabular-nums">{{ row.available }}</td>
               <td class="px-4 py-3 text-right text-blue-700 tabular-nums">{{ row.inUse }}</td>
               <td class="px-4 py-3 text-right text-amber-700 tabular-nums">{{ row.underRepair }}</td>
-              <td class="px-4 py-3 text-right text-slate-500 tabular-nums">{{ row.retired }}</td>
+              <td class="py-3 text-right text-slate-500 tabular-nums" [class]="showCost() ? 'px-4' : 'px-5'">{{ row.retired }}</td>
               @if (showCost()) {
                 <td class="px-5 py-3 text-right font-medium text-slate-900 tabular-nums">{{ row.totalCost | money }}</td>
               }

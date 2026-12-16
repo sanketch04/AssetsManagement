@@ -31,6 +31,11 @@ export interface CategoryBreakdownItemDto {
   underRepair: number;
   retired: number;
   totalCost: number;
+  assignedCost: number;
+  availableCost: number;
+  underRepairCost: number;
+  retiredCost: number;
+  damagedCost: number;
 }
 
 export interface ChartSliceDto {

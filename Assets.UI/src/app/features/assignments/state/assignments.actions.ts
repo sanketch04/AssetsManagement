@@ -15,8 +15,12 @@ export const AssignmentsActions = createActionGroup({
   source: 'Assignments',
   events: {
     'Load Assignments': props<{ query: AssignmentFilterRequest }>(),
-    'Load Assignments Success': props<{ paged: PagedResult<AssetAssignmentDto> }>(),
-    'Load Assignments Failure': emptyProps(),
+    'Load Assignments Success': props<{
+      key: string;
+      paged: PagedResult<AssetAssignmentDto>;
+      loadedAt: number;
+    }>(),
+    'Load Assignments Failure': props<{ key: string }>(),
     'Load Employee Dropdown': props<{ notifyOnError?: boolean }>(),
     'Load Employee Dropdown Success': props<{ employees: EmployeeLookupDto[] }>(),
     'Load Employee Dropdown Failure': emptyProps(),

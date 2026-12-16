@@ -5,6 +5,7 @@ import { assetsFeature } from './assets.reducer';
 export const selectAssetsPaged = assetsFeature.selectPaged;
 export const selectAssetsListLoading = assetsFeature.selectListLoading;
 export const selectAssetCategories = assetsFeature.selectCategories;
+export const selectAssetCategoriesLoaded = assetsFeature.selectCategoriesLoaded;
 export const selectAssetClients = assetsFeature.selectClients;
 export const selectAssetFormLoading = assetsFeature.selectFormLoading;
 export const selectAssetFormReady = assetsFeature.selectFormReady;

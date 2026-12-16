@@ -17,6 +17,9 @@ import { LocalDatePipe } from '../../../../shared/pipes/local-date.pipe';
     LocalDateTimePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'block',
+  },
   templateUrl: './dashboard-operational-lists.component.html',
 })
 export class DashboardOperationalListsComponent {

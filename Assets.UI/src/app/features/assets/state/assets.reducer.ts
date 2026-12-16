@@ -13,15 +13,24 @@ import {
   OperationStatus,
   PagedResult,
 } from '../../../core/models';
+import { AuthActions } from '../../../core/state/auth/auth.actions';
+import { ReferenceActions } from '../../../core/state/reference/reference.actions';
 import { ScopeActions } from '../../../core/state/scope/scope.actions';
 import { ParsedApiError } from '../../../shared/utils/error.util';
+import { buildQueryCacheKey, CachedEntry } from '../../../shared/utils/query-cache.util';
+import { AssignmentsActions } from '../../assignments/state/assignments.actions';
+import { CategoriesActions } from '../../categories/state/categories.actions';
+import { ClientsActions } from '../../clients/state/clients.actions';
 import { AssetsActions } from './assets.actions';
 
 export interface AssetsState {
   paged: PagedResult<AssetListDto> | null;
   query: AssetFilterRequest | null;
+  activeQueryKey: string | null;
+  listCache: Record<string, CachedEntry<PagedResult<AssetListDto>>>;
   listLoading: boolean;
   categories: CategoryDto[];
+  categoriesLoaded: boolean;
   clients: ClientLookupDto[];
   formLoading: boolean;
   formReady: boolean;
@@ -46,8 +55,11 @@ export interface AssetsState {
 const initialState: AssetsState = {
   paged: null,
   query: null,
+  activeQueryKey: null,
+  listCache: {},
   listLoading: true,
   categories: [],
+  categoriesLoaded: false,
   clients: [],
   formLoading: true,
   formReady: false,
@@ -73,30 +85,45 @@ export const assetsFeature = createFeature({
   name: 'assets',
   reducer: createReducer(
     initialState,
+    on(AuthActions.logout, () => initialState),
     on(ScopeActions.setScope, (state) => ({
       ...state,
       paged: null,
+      activeQueryKey: null,
       listLoading: true,
     })),
-    on(AssetsActions.loadAssets, (state, { query }) => ({
+    on(AssetsActions.loadAssets, (state, { query }) => {
+      const key = buildQueryCacheKey(query);
+      const cached = state.listCache[key];
+      return {
+        ...state,
+        query,
+        activeQueryKey: key,
+        paged: cached ? cached.data : null,
+        listLoading: !cached,
+      };
+    }),
+    on(AssetsActions.loadAssetsSuccess, (state, { key, paged, loadedAt }) => ({
       ...state,
-      query,
-      listLoading: true,
+      listCache: {
+        ...state.listCache,
+        [key]: { data: paged, loadedAt },
+      },
+      ...(state.activeQueryKey === key ? { paged, listLoading: false } : {}),
     })),
-    on(AssetsActions.loadAssetsSuccess, (state, { paged }) => ({
-      ...state,
-      paged,
-      listLoading: false,
-    })),
-    on(AssetsActions.loadAssetsFailure, (state) => ({
-      ...state,
-      listLoading: false,
-    })),
+    on(AssetsActions.loadAssetsFailure, (state, { key }) =>
+      state.activeQueryKey === key ? { ...state, listLoading: false } : state,
+    ),
     on(AssetsActions.loadListCategoriesSuccess, (state, { categories }) => ({
       ...state,
       categories,
+      categoriesLoaded: true,
     })),
     on(AssetsActions.loadListClientsSuccess, (state, { clients }) => ({
+      ...state,
+      clients,
+    })),
+    on(ReferenceActions.loadClientsSuccess, (state, { clients }) => ({
       ...state,
       clients,
     })),
@@ -274,5 +301,41 @@ export const assetsFeature = createFeature({
       ...state,
       deleteStatus: 'idle',
     })),
+    on(
+      AssetsActions.createAssetSuccess,
+      AssetsActions.updateAssetSuccess,
+      AssetsActions.uploadImageSuccess,
+      AssetsActions.removeImageSuccess,
+      AssetsActions.sendToRepairSuccess,
+      AssetsActions.markRepairedSuccess,
+      AssetsActions.retireAssetSuccess,
+      AssetsActions.deleteAssetSuccess,
+      AssignmentsActions.assignAssetSuccess,
+      AssignmentsActions.returnAssetSuccess,
+      (state) => ({
+        ...state,
+        listCache: {},
+      }),
+    ),
+    on(
+      CategoriesActions.createCategorySuccess,
+      CategoriesActions.updateCategorySuccess,
+      CategoriesActions.deactivateCategorySuccess,
+      (state) => ({
+        ...state,
+        listCache: {},
+        categoriesLoaded: false,
+      }),
+    ),
+    on(
+      ClientsActions.createClientSuccess,
+      ClientsActions.updateClientSuccess,
+      ClientsActions.deactivateClientSuccess,
+      (state) => ({
+        ...state,
+        listCache: {},
+        clients: [],
+      }),
+    ),
   ),
 });

@@ -51,6 +51,7 @@ export class SearchableSelectComponent<T = number> implements ControlValueAccess
   readonly emptyText = input('No matching results');
   readonly clearable = input(true);
   readonly inputId = input(`searchable-select-${this.uid}`);
+  readonly ariaLabel = input<string | null>(null);
 
   readonly valueChange = output<T | null>();
 

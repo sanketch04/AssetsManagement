@@ -17,8 +17,12 @@ export const ClientsActions = createActionGroup({
   source: 'Clients',
   events: {
     'Load Clients': props<{ query: ClientFilterRequest }>(),
-    'Load Clients Success': props<{ paged: PagedResult<ClientListDto> }>(),
-    'Load Clients Failure': emptyProps(),
+    'Load Clients Success': props<{
+      key: string;
+      paged: PagedResult<ClientListDto>;
+      loadedAt: number;
+    }>(),
+    'Load Clients Failure': props<{ key: string }>(),
     'Clear Detail': emptyProps(),
     'Load Client Detail': props<{ clientId: number; assetsRequest?: PagedRequest }>(),
     'Load Client Detail Success': props<{

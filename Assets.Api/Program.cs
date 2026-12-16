@@ -81,7 +81,14 @@ var webRootPath = app.Environment.WebRootPath ?? Path.Combine(app.Environment.Co
 Directory.CreateDirectory(Path.Combine(webRootPath, "uploads", "assets"));
 app.UseStaticFiles(new StaticFileOptions
 {
-    FileProvider = new PhysicalFileProvider(webRootPath)
+    FileProvider = new PhysicalFileProvider(webRootPath),
+    OnPrepareResponse = ctx =>
+    {
+        if (ctx.Context.Request.Path.StartsWithSegments("/uploads/assets", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+        }
+    }
 });
 
 app.UseCors(ConfigSectionNames.FrontendCorsPolicy);

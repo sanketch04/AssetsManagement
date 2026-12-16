@@ -42,80 +42,147 @@ public sealed class DashboardRepository : IDashboardRepository
             assetsQuery = assetsQuery.Where(a => a.CategoryId == categoryId.Value);
         }
 
-        var assetBuckets = await assetsQuery
-            .GroupBy(a => new { a.Status, a.CurrentCondition })
+        // Single grouped asset scan derives totals, costs, category/client breakdowns, and warranty counts.
+        var groupedAssets = await assetsQuery
+            .GroupBy(a => new { a.CategoryId, a.ClientId, a.Status, a.CurrentCondition })
             .Select(g => new
             {
+                g.Key.CategoryId,
+                g.Key.ClientId,
                 g.Key.Status,
                 g.Key.CurrentCondition,
                 Count = g.Count(),
-                TotalCost = g.Sum(a => a.Cost)
+                TotalCost = g.Sum(a => a.Cost),
+                ExpiredWarrantyCount = g.Count(a =>
+                    a.Status != AssetStatus.Retired &&
+                    a.WarrantyExpiryDate.HasValue &&
+                    a.WarrantyExpiryDate.Value.Date < today),
+                ExpiringWarrantyCount = g.Count(a =>
+                    a.Status != AssetStatus.Retired &&
+                    a.WarrantyExpiryDate.HasValue &&
+                    a.WarrantyExpiryDate.Value.Date >= today &&
+                    a.WarrantyExpiryDate.Value.Date <= windowEnd)
             })
             .ToListAsync(cancellationToken);
 
-        var totalEmployees = await _dbContext.Employees
-            .AsNoTracking()
-            .CountAsync(e => e.IsActive, cancellationToken);
-
-        var activeAssignmentsQuery = _dbContext.AssetAssignments
-            .AsNoTracking()
-            .WhereInScope(scope)
-            .Where(a => a.ReturnedOn == null);
-        if (categoryId.HasValue)
-        {
-            activeAssignmentsQuery = activeAssignmentsQuery.Where(a => a.Asset.CategoryId == categoryId.Value);
-        }
-
-        var employeesHoldingAssets = await activeAssignmentsQuery
-            .Select(a => a.EmployeeId)
-            .Distinct()
-            .CountAsync(cancellationToken);
-
-        var categoryBreakdown = await GetCategoryBreakdownAsync(scope, categoryId, cancellationToken);
-        var warrantyStats = await GetWarrantySummaryAsync(today, windowEnd, scope, categoryId, cancellationToken);
-        var topDepartments = await GetTopDepartmentsAsync(scope, categoryId, cancellationToken);
-        var recentlyAssigned = await GetRecentlyAssignedAsync(scope, categoryId, cancellationToken);
-        var recentlyDamaged = await GetRecentlyDamagedReturnsAsync(scope, categoryId, cancellationToken);
+        var lookupData = await GetLookupDataAsync(scope, categoryId, cancellationToken);
+        var employeeStats = await GetEmployeeAndDepartmentStatsAsync(scope, categoryId, cancellationToken);
+        var warrantyExpiringSoon = await GetWarrantyExpiringSoonAsync(today, windowEnd, scope, categoryId, cancellationToken);
+        var (recentlyAssigned, recentlyDamaged) = await GetRecentAssignmentsAndDamagedAsync(scope, categoryId, cancellationToken);
         var recentActivity = await GetRecentActivityAsync(scope, categoryId, cancellationToken);
+
+        var categoryStatsById = groupedAssets
+            .GroupBy(b => b.CategoryId)
+            .ToDictionary(
+                g => g.Key,
+                g => new
+                {
+                    Total = g.Sum(x => x.Count),
+                    Available = g.Where(x => x.Status == AssetStatus.Available).Sum(x => x.Count),
+                    InUse = g.Where(x => x.Status == AssetStatus.Assigned).Sum(x => x.Count),
+                    UnderRepair = g.Where(x => x.Status == AssetStatus.UnderRepair).Sum(x => x.Count),
+                    Retired = g.Where(x => x.Status == AssetStatus.Retired).Sum(x => x.Count),
+                    TotalCost = g.Sum(x => x.TotalCost),
+                    AssignedCost = g.Where(x => x.Status == AssetStatus.Assigned).Sum(x => x.TotalCost),
+                    AvailableCost = g.Where(x => x.Status == AssetStatus.Available).Sum(x => x.TotalCost),
+                    UnderRepairCost = g.Where(x => x.Status == AssetStatus.UnderRepair).Sum(x => x.TotalCost),
+                    RetiredCost = g.Where(x => x.Status == AssetStatus.Retired).Sum(x => x.TotalCost),
+                    DamagedCost = g.Where(x => IsDamagedCondition(x.CurrentCondition)).Sum(x => x.TotalCost)
+                });
+
+        var categoryBreakdown = lookupData.Categories
+            .Select(c =>
+            {
+                var stats = categoryStatsById.GetValueOrDefault(c.Id);
+                return new CategoryBreakdownItemDto
+                {
+                    CategoryId = c.Id,
+                    CategoryName = c.Name,
+                    CategoryCode = c.Code,
+                    Total = stats?.Total ?? 0,
+                    Available = stats?.Available ?? 0,
+                    InUse = stats?.InUse ?? 0,
+                    UnderRepair = stats?.UnderRepair ?? 0,
+                    Retired = stats?.Retired ?? 0,
+                    TotalCost = stats?.TotalCost ?? 0m,
+                    AssignedCost = stats?.AssignedCost ?? 0m,
+                    AvailableCost = stats?.AvailableCost ?? 0m,
+                    UnderRepairCost = stats?.UnderRepairCost ?? 0m,
+                    RetiredCost = stats?.RetiredCost ?? 0m,
+                    DamagedCost = stats?.DamagedCost ?? 0m
+                };
+            })
+            .OrderByDescending(c => c.Total)
+            .ThenBy(c => c.CategoryName)
+            .ToList();
 
         var totalClients = 0;
         IReadOnlyList<ClientAssetSummaryDto> assetsByClient = [];
         if (scope == AssetScope.Client)
         {
-            (totalClients, assetsByClient) = await GetClientSummaryAsync(categoryId, cancellationToken);
+            var statsByClient = groupedAssets
+                .Where(b => b.ClientId.HasValue)
+                .GroupBy(b => b.ClientId!.Value)
+                .ToDictionary(
+                    g => g.Key,
+                    g => new
+                    {
+                        Total = g.Sum(x => x.Count),
+                        InUse = g.Where(x => x.Status == AssetStatus.Assigned).Sum(x => x.Count),
+                        Available = g.Where(x => x.Status == AssetStatus.Available).Sum(x => x.Count),
+                        UnderRepair = g.Where(x => x.Status == AssetStatus.UnderRepair).Sum(x => x.Count),
+                        Retired = g.Where(x => x.Status == AssetStatus.Retired).Sum(x => x.Count)
+                    });
+
+            totalClients = lookupData.Clients.Count;
+            assetsByClient = lookupData.Clients
+                .Select(c =>
+                {
+                    var stats = statsByClient.GetValueOrDefault(c.Id);
+                    return new ClientAssetSummaryDto
+                    {
+                        ClientId = c.Id,
+                        ClientName = c.Name,
+                        ClientCode = c.Code,
+                        Total = stats?.Total ?? 0,
+                        InUse = stats?.InUse ?? 0,
+                        Available = stats?.Available ?? 0,
+                        UnderRepair = stats?.UnderRepair ?? 0,
+                        Retired = stats?.Retired ?? 0
+                    };
+                })
+                .OrderByDescending(c => c.Total)
+                .ThenBy(c => c.ClientName)
+                .ToList();
         }
 
         var totals = new DashboardTotalsDto
         {
-            TotalAssets = assetBuckets.Sum(b => b.Count),
-            AvailableAssets = assetBuckets.Where(b => b.Status == AssetStatus.Available).Sum(b => b.Count),
-            AssignedAssets = assetBuckets.Where(b => b.Status == AssetStatus.Assigned).Sum(b => b.Count),
-            UnderRepairAssets = assetBuckets.Where(b => b.Status == AssetStatus.UnderRepair).Sum(b => b.Count),
-            RetiredAssets = assetBuckets.Where(b => b.Status == AssetStatus.Retired).Sum(b => b.Count),
-            DamagedAssets = assetBuckets
-                .Where(b => b.CurrentCondition is AssetCondition.MinorDamage or AssetCondition.Damaged or AssetCondition.NotWorking)
-                .Sum(b => b.Count),
-            TotalEmployees = totalEmployees,
-            EmployeesHoldingAssets = employeesHoldingAssets
+            TotalAssets = groupedAssets.Sum(b => b.Count),
+            AvailableAssets = groupedAssets.Where(b => b.Status == AssetStatus.Available).Sum(b => b.Count),
+            AssignedAssets = groupedAssets.Where(b => b.Status == AssetStatus.Assigned).Sum(b => b.Count),
+            UnderRepairAssets = groupedAssets.Where(b => b.Status == AssetStatus.UnderRepair).Sum(b => b.Count),
+            RetiredAssets = groupedAssets.Where(b => b.Status == AssetStatus.Retired).Sum(b => b.Count),
+            DamagedAssets = groupedAssets.Where(b => IsDamagedCondition(b.CurrentCondition)).Sum(b => b.Count),
+            TotalEmployees = employeeStats.TotalEmployees,
+            EmployeesHoldingAssets = employeeStats.EmployeesHoldingAssets
         };
 
         var costs = new DashboardCostDto
         {
-            TotalCost = assetBuckets.Sum(b => b.TotalCost),
-            AssignedCost = assetBuckets.Where(b => b.Status == AssetStatus.Assigned).Sum(b => b.TotalCost),
-            AvailableCost = assetBuckets.Where(b => b.Status == AssetStatus.Available).Sum(b => b.TotalCost),
-            UnderRepairCost = assetBuckets.Where(b => b.Status == AssetStatus.UnderRepair).Sum(b => b.TotalCost),
-            RetiredCost = assetBuckets.Where(b => b.Status == AssetStatus.Retired).Sum(b => b.TotalCost),
-            DamagedAssetsCost = assetBuckets
-                .Where(b => b.CurrentCondition is AssetCondition.MinorDamage or AssetCondition.Damaged or AssetCondition.NotWorking)
-                .Sum(b => b.TotalCost)
+            TotalCost = groupedAssets.Sum(b => b.TotalCost),
+            AssignedCost = groupedAssets.Where(b => b.Status == AssetStatus.Assigned).Sum(b => b.TotalCost),
+            AvailableCost = groupedAssets.Where(b => b.Status == AssetStatus.Available).Sum(b => b.TotalCost),
+            UnderRepairCost = groupedAssets.Where(b => b.Status == AssetStatus.UnderRepair).Sum(b => b.TotalCost),
+            RetiredCost = groupedAssets.Where(b => b.Status == AssetStatus.Retired).Sum(b => b.TotalCost),
+            DamagedAssetsCost = groupedAssets.Where(b => IsDamagedCondition(b.CurrentCondition)).Sum(b => b.TotalCost)
         };
 
         var assetsByStatus = Enum.GetValues<AssetStatus>()
             .Select(status => new ChartSliceDto
             {
                 Label = status.ToString(),
-                Count = assetBuckets.Where(b => b.Status == status).Sum(b => b.Count)
+                Count = groupedAssets.Where(b => b.Status == status).Sum(b => b.Count)
             })
             .ToList();
 
@@ -134,10 +201,10 @@ public sealed class DashboardRepository : IDashboardRepository
             CategoryBreakdown = categoryBreakdown,
             AssetsByStatus = assetsByStatus,
             AssetsByCategory = assetsByCategory,
-            WarrantyExpiringIn30DaysCount = warrantyStats.ExpiringCount,
-            WarrantyExpiringSoon = warrantyStats.ExpiringSoon,
-            WarrantyExpiredCount = warrantyStats.ExpiredCount,
-            TopDepartments = topDepartments,
+            WarrantyExpiringIn30DaysCount = groupedAssets.Sum(b => b.ExpiringWarrantyCount),
+            WarrantyExpiringSoon = warrantyExpiringSoon,
+            WarrantyExpiredCount = groupedAssets.Sum(b => b.ExpiredWarrantyCount),
+            TopDepartments = employeeStats.TopDepartments,
             RecentlyAssigned = recentlyAssigned,
             RecentlyCollectedWithDamage = recentlyDamaged,
             RecentActivity = recentActivity,
@@ -150,7 +217,12 @@ public sealed class DashboardRepository : IDashboardRepository
 
     #region Private Methods
 
-    private async Task<List<CategoryBreakdownItemDto>> GetCategoryBreakdownAsync(
+    private static bool IsDamagedCondition(AssetCondition condition)
+    {
+        return condition is AssetCondition.MinorDamage or AssetCondition.Damaged or AssetCondition.NotWorking;
+    }
+
+    private async Task<(List<LookupRow> Categories, List<LookupRow> Clients)> GetLookupDataAsync(
         AssetScope scope,
         int? categoryId,
         CancellationToken cancellationToken)
@@ -159,137 +231,87 @@ public sealed class DashboardRepository : IDashboardRepository
             .AsNoTracking()
             .Where(c => c.IsActive);
 
-        var assetQuery = _dbContext.Assets
-            .AsNoTracking()
-            .WhereInScope(scope);
-
         if (categoryId.HasValue)
         {
             categoryQuery = categoryQuery.Where(c => c.Id == categoryId.Value);
-            assetQuery = assetQuery.Where(a => a.CategoryId == categoryId.Value);
         }
 
-        var categories = await categoryQuery
-            .Select(c => new { c.Id, c.Name, c.Code })
+        if (scope != AssetScope.Client)
+        {
+            var categoriesOnly = await categoryQuery
+                .Select(c => new LookupRow { IsClient = false, Id = c.Id, Name = c.Name, Code = c.Code })
+                .ToListAsync(cancellationToken);
+            return (categoriesOnly, []);
+        }
+
+        var rows = await categoryQuery
+            .Select(c => new LookupRow { IsClient = false, Id = c.Id, Name = c.Name, Code = c.Code })
+            .Concat(_dbContext.Clients
+                .AsNoTracking()
+                .Where(cl => cl.IsActive)
+                .Select(cl => new LookupRow { IsClient = true, Id = cl.Id, Name = cl.Name, Code = cl.Code }))
             .ToListAsync(cancellationToken);
 
-        var assetStats = await assetQuery
-            .GroupBy(a => a.CategoryId)
-            .Select(g => new
-            {
-                CategoryId = g.Key,
-                Total = g.Count(),
-                Available = g.Count(a => a.Status == AssetStatus.Available),
-                InUse = g.Count(a => a.Status == AssetStatus.Assigned),
-                UnderRepair = g.Count(a => a.Status == AssetStatus.UnderRepair),
-                Retired = g.Count(a => a.Status == AssetStatus.Retired),
-                TotalCost = g.Sum(a => a.Cost)
-            })
-            .ToDictionaryAsync(x => x.CategoryId, cancellationToken);
-
-        return categories
-            .Select(c =>
-            {
-                var stats = assetStats.GetValueOrDefault(c.Id);
-                return new CategoryBreakdownItemDto
-                {
-                    CategoryId = c.Id,
-                    CategoryName = c.Name,
-                    CategoryCode = c.Code,
-                    Total = stats?.Total ?? 0,
-                    Available = stats?.Available ?? 0,
-                    InUse = stats?.InUse ?? 0,
-                    UnderRepair = stats?.UnderRepair ?? 0,
-                    Retired = stats?.Retired ?? 0,
-                    TotalCost = stats?.TotalCost ?? 0m
-                };
-            })
-            .OrderByDescending(c => c.Total)
-            .ThenBy(c => c.CategoryName)
-            .ToList();
+        return (rows.Where(r => !r.IsClient).ToList(), rows.Where(r => r.IsClient).ToList());
     }
 
-    private async Task<(int TotalClients, IReadOnlyList<ClientAssetSummaryDto> AssetsByClient)> GetClientSummaryAsync(
+    private async Task<(int TotalEmployees, int EmployeesHoldingAssets, List<DepartmentUsageDto> TopDepartments)> GetEmployeeAndDepartmentStatsAsync(
+        AssetScope scope,
         int? categoryId,
         CancellationToken cancellationToken)
     {
-        var clients = await _dbContext.Clients
+        var rows = await _dbContext.Employees
             .AsNoTracking()
-            .Where(c => c.IsActive)
-            .Select(c => new { c.Id, c.Name, c.Code })
+            .Select(e => new
+            {
+                e.IsActive,
+                e.Department,
+                ActiveAssetCount = e.Assignments.Count(a =>
+                    a.ReturnedOn == null &&
+                    (scope == AssetScope.Client ? a.Asset.ClientId != null : a.Asset.ClientId == null) &&
+                    (!categoryId.HasValue || a.Asset.CategoryId == categoryId.Value))
+            })
             .ToListAsync(cancellationToken);
 
-        var clientAssetsQuery = _dbContext.Assets
-            .AsNoTracking()
-            .WhereInScope(AssetScope.Client);
-
-        if (categoryId.HasValue)
-        {
-            clientAssetsQuery = clientAssetsQuery.Where(a => a.CategoryId == categoryId.Value);
-        }
-
-        var statsByClient = await clientAssetsQuery
-            .GroupBy(a => a.ClientId!.Value)
-            .Select(g => new
+        var totalEmployees = rows.Count(e => e.IsActive);
+        var employeesHolding = rows.Count(e => e.ActiveAssetCount > 0);
+        var topDepartments = rows
+            .Where(e => e.ActiveAssetCount > 0)
+            .GroupBy(e => e.Department)
+            .Select(g => new DepartmentUsageDto
             {
-                ClientId = g.Key,
-                Total = g.Count(),
-                InUse = g.Count(a => a.Status == AssetStatus.Assigned),
-                Available = g.Count(a => a.Status == AssetStatus.Available),
-                UnderRepair = g.Count(a => a.Status == AssetStatus.UnderRepair),
-                Retired = g.Count(a => a.Status == AssetStatus.Retired)
+                Department = g.Key,
+                AssetsInUseCount = g.Sum(x => x.ActiveAssetCount)
             })
-            .ToDictionaryAsync(x => x.ClientId, cancellationToken);
-
-        var summary = clients
-            .Select(c =>
-            {
-                var stats = statsByClient.GetValueOrDefault(c.Id);
-                return new ClientAssetSummaryDto
-                {
-                    ClientId = c.Id,
-                    ClientName = c.Name,
-                    ClientCode = c.Code,
-                    Total = stats?.Total ?? 0,
-                    InUse = stats?.InUse ?? 0,
-                    Available = stats?.Available ?? 0,
-                    UnderRepair = stats?.UnderRepair ?? 0,
-                    Retired = stats?.Retired ?? 0
-                };
-            })
-            .OrderByDescending(c => c.Total)
-            .ThenBy(c => c.ClientName)
+            .OrderByDescending(d => d.AssetsInUseCount)
+            .Take(5)
             .ToList();
 
-        return (clients.Count, summary);
+        return (totalEmployees, employeesHolding, topDepartments);
     }
 
-    private async Task<(int ExpiringCount, int ExpiredCount, List<WarrantyExpiringAssetDto> ExpiringSoon)> GetWarrantySummaryAsync(
+    private Task<List<WarrantyExpiringAssetDto>> GetWarrantyExpiringSoonAsync(
         DateTime today,
         DateTime windowEnd,
         AssetScope scope,
         int? categoryId,
         CancellationToken cancellationToken)
     {
-        var activeWithWarranty = _dbContext.Assets
+        var query = _dbContext.Assets
             .AsNoTracking()
             .WhereInScope(scope)
-            .Where(a => a.Status != AssetStatus.Retired && a.WarrantyExpiryDate.HasValue);
+            .Where(a =>
+                a.Status != AssetStatus.Retired &&
+                a.WarrantyExpiryDate.HasValue &&
+                a.WarrantyExpiryDate.Value.Date >= today &&
+                a.WarrantyExpiryDate.Value.Date <= windowEnd);
 
         if (categoryId.HasValue)
         {
-            activeWithWarranty = activeWithWarranty.Where(a => a.CategoryId == categoryId.Value);
+            query = query.Where(a => a.CategoryId == categoryId.Value);
         }
 
-        var expiredCount = await activeWithWarranty
-            .CountAsync(a => a.WarrantyExpiryDate!.Value.Date < today, cancellationToken);
-
-        var expiringQuery = activeWithWarranty
-            .Where(a => a.WarrantyExpiryDate!.Value.Date >= today && a.WarrantyExpiryDate!.Value.Date <= windowEnd);
-
-        var expiringCount = await expiringQuery.CountAsync(cancellationToken);
-
-        var expiringSoon = await expiringQuery
+        return query
             .OrderBy(a => a.WarrantyExpiryDate)
             .Take(5)
             .Select(a => new WarrantyExpiringAssetDto
@@ -302,38 +324,9 @@ public sealed class DashboardRepository : IDashboardRepository
                 DaysRemaining = EF.Functions.DateDiffDay(today, a.WarrantyExpiryDate!.Value)
             })
             .ToListAsync(cancellationToken);
-
-        return (expiringCount, expiredCount, expiringSoon);
     }
 
-    private async Task<List<DepartmentUsageDto>> GetTopDepartmentsAsync(
-        AssetScope scope,
-        int? categoryId,
-        CancellationToken cancellationToken)
-    {
-        var query = _dbContext.AssetAssignments
-            .AsNoTracking()
-            .WhereInScope(scope)
-            .Where(a => a.ReturnedOn == null);
-
-        if (categoryId.HasValue)
-        {
-            query = query.Where(a => a.Asset.CategoryId == categoryId.Value);
-        }
-
-        return await query
-            .GroupBy(a => a.Employee.Department)
-            .Select(g => new DepartmentUsageDto
-            {
-                Department = g.Key,
-                AssetsInUseCount = g.Count()
-            })
-            .OrderByDescending(d => d.AssetsInUseCount)
-            .Take(5)
-            .ToListAsync(cancellationToken);
-    }
-
-    private async Task<List<RecentAssignmentSummaryDto>> GetRecentlyAssignedAsync(
+    private async Task<(List<RecentAssignmentSummaryDto> RecentlyAssigned, List<RecentDamagedReturnDto> RecentlyDamaged)> GetRecentAssignmentsAndDamagedAsync(
         AssetScope scope,
         int? categoryId,
         CancellationToken cancellationToken)
@@ -347,52 +340,100 @@ public sealed class DashboardRepository : IDashboardRepository
             query = query.Where(a => a.Asset.CategoryId == categoryId.Value);
         }
 
-        return await query
+        var recentAssignedQuery = query
             .OrderByDescending(a => a.AssignedOn)
             .Take(5)
-            .Select(a => new RecentAssignmentSummaryDto
+            .Select(a => new RecentAssignmentRow
             {
-                AssignmentId = a.Id,
+                IsDamagedRow = false,
+                Id = a.Id,
                 AssetId = a.AssetId,
                 AssetTag = a.Asset.AssetTag,
                 AssetName = a.Asset.Name,
                 EmployeeName = a.Employee.FullName,
                 Department = a.Employee.Department,
-                AssignedOn = a.AssignedOn
-            })
-            .ToListAsync(cancellationToken);
-    }
+                AssignedOn = a.AssignedOn,
+                ReturnedOn = a.ReturnedOn,
+                ConditionAtReturn = a.ConditionAtReturn,
+                DamageNotes = a.DamageNotes
+            });
 
-    private async Task<List<RecentDamagedReturnDto>> GetRecentlyDamagedReturnsAsync(
-        AssetScope scope,
-        int? categoryId,
-        CancellationToken cancellationToken)
-    {
-        var query = _dbContext.AssetAssignments
-            .AsNoTracking()
-            .WhereInScope(scope)
-            .Where(a => a.ReturnedOn != null && a.HasDamage);
-
-        if (categoryId.HasValue)
-        {
-            query = query.Where(a => a.Asset.CategoryId == categoryId.Value);
-        }
-
-        return await query
+        var recentDamagedQuery = query
+            .Where(a => a.ReturnedOn != null && a.HasDamage)
             .OrderByDescending(a => a.ReturnedOn)
             .Take(5)
-            .Select(a => new RecentDamagedReturnDto
+            .Select(a => new RecentAssignmentRow
             {
-                AssignmentId = a.Id,
+                IsDamagedRow = true,
+                Id = a.Id,
                 AssetId = a.AssetId,
                 AssetTag = a.Asset.AssetTag,
                 AssetName = a.Asset.Name,
                 EmployeeName = a.Employee.FullName,
-                ReturnedOn = a.ReturnedOn!.Value,
-                ConditionAtReturn = a.ConditionAtReturn!.Value,
+                Department = a.Employee.Department,
+                AssignedOn = a.AssignedOn,
+                ReturnedOn = a.ReturnedOn,
+                ConditionAtReturn = a.ConditionAtReturn,
                 DamageNotes = a.DamageNotes
-            })
+            });
+
+        var combined = await recentAssignedQuery
+            .Concat(recentDamagedQuery)
             .ToListAsync(cancellationToken);
+
+        var recentlyAssigned = combined
+            .Where(r => !r.IsDamagedRow)
+            .Select(r => new RecentAssignmentSummaryDto
+            {
+                AssignmentId = r.Id,
+                AssetId = r.AssetId,
+                AssetTag = r.AssetTag,
+                AssetName = r.AssetName,
+                EmployeeName = r.EmployeeName,
+                Department = r.Department,
+                AssignedOn = r.AssignedOn
+            })
+            .ToList();
+
+        var recentlyDamaged = combined
+            .Where(r => r.IsDamagedRow)
+            .Select(r => new RecentDamagedReturnDto
+            {
+                AssignmentId = r.Id,
+                AssetId = r.AssetId,
+                AssetTag = r.AssetTag,
+                AssetName = r.AssetName,
+                EmployeeName = r.EmployeeName,
+                ReturnedOn = r.ReturnedOn!.Value,
+                ConditionAtReturn = r.ConditionAtReturn!.Value,
+                DamageNotes = r.DamageNotes
+            })
+            .ToList();
+
+        return (recentlyAssigned, recentlyDamaged);
+    }
+
+    private sealed class LookupRow
+    {
+        public bool IsClient { get; init; }
+        public int Id { get; init; }
+        public string Name { get; init; } = string.Empty;
+        public string Code { get; init; } = string.Empty;
+    }
+
+    private sealed class RecentAssignmentRow
+    {
+        public bool IsDamagedRow { get; init; }
+        public int Id { get; init; }
+        public int AssetId { get; init; }
+        public string AssetTag { get; init; } = string.Empty;
+        public string AssetName { get; init; } = string.Empty;
+        public string EmployeeName { get; init; } = string.Empty;
+        public string Department { get; init; } = string.Empty;
+        public DateTime AssignedOn { get; init; }
+        public DateTime? ReturnedOn { get; init; }
+        public AssetCondition? ConditionAtReturn { get; init; }
+        public string? DamageNotes { get; init; }
     }
 
     private async Task<List<AssetHistoryDto>> GetRecentActivityAsync(

@@ -8,6 +8,9 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
   standalone: true,
   imports: [RouterLink, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'block',
+  },
   templateUrl: './dashboard-category-table.component.html',
 })
 export class DashboardCategoryTableComponent {
