@@ -38,7 +38,4 @@ Configured in `src/environments/environment.ts`:
 
 ## Seeded Login Credentials
 
-From `Assets.Api/appsettings.json`:
-
-- **SuperAdmin**: `superadmin@gmail.com` / `SuperAdmin@123`
-- **Admin**: `admin@gmail.com` / `Sanket@123`
+Development seed user names, email addresses, and passwords are read from the `Seed` section in `Assets.Api/appsettings.json`. Override these values through local configuration or environment variables and do not reuse development credentials outside local environments.
